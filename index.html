@@ -663,6 +663,12 @@ async function drawCard(w,file,fmt){
   try{await Promise.all(['800 100px "Barlow Condensed"','600 40px Inter','500 40px Inter'].map(f=>document.fonts.load(f)));}catch(e){}
   if(file){const img=await loadImg(file);const s=Math.max(W/img.naturalWidth,H/img.naturalHeight),dw=img.naturalWidth*s,dh=img.naturalHeight*s;x.drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh);}
   else{x.fillStyle=bg;x.fillRect(0,0,W,H);}
+  // subtle theme-colored shade at the top and bottom (behind the text) + accent line along the bottom edge
+  const rgb=col=>{const t=document.createElement('canvas').getContext('2d');t.fillStyle='#000';t.fillStyle=col;const v=t.fillStyle;if(v[0]==='#'){const n=parseInt(v.slice(1),16);return [n>>16,n>>8&255,n&255];}const m=v.match(/[\d.]+/g);return m?m.slice(0,3).map(Number):[0,0,0];};
+  const sh=file?(()=>{const v=rgb(bg);return (v[0]*.2126+v[1]*.7152+v[2]*.0722)>140?[0,0,0]:v;})():rgb(bg),sa=a=>'rgba('+sh.join(',')+','+a+')';
+  if(file){let g=x.createLinearGradient(0,0,0,H*.22);g.addColorStop(0,sa(.38));g.addColorStop(1,sa(0));x.fillStyle=g;x.fillRect(0,0,W,H*.22);
+    g=x.createLinearGradient(0,H*.62,0,H);g.addColorStop(0,sa(0));g.addColorStop(1,sa(.5));x.fillStyle=g;x.fillRect(0,H*.62,W,H*.38);}
+  x.fillStyle=accent;x.fillRect(0,H-12,W,12);
   const M=72,top=fmt==='story'?150:M,bot=fmt==='story'?200:M,D='"Barlow Condensed","Arial Narrow",sans-serif',B='Inter,system-ui,sans-serif';
   const fit=(t,wt,max,maxW,fam)=>{let s=max;x.font=wt+' '+s+'px '+fam;while(x.measureText(t).width>maxW&&s>18){s-=4;x.font=wt+' '+s+'px '+fam;}return s;};
   // plain photo; a soft shadow keeps the text readable (no fog / gradients)
