@@ -633,27 +633,35 @@ function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectUR
   i.onload=()=>{res(i);setTimeout(()=>URL.revokeObjectURL(u),2000);};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('image'));};i.src=u;});}
 async function drawCard(w,file,fmt){
   const W=1080,H=fmt==='story'?1920:1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
-  const accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#ff7a3d';
+  // colors come from the viewer's current theme (mode + accent)
+  const cs=getComputedStyle(document.documentElement), tok=(n,d)=>cs.getPropertyValue(n).trim()||d;
+  const accent=tok('--accent','#ff7a3d'), bg=tok('--bg','#0f1215'), ink=tok('--ink','#ffffff'), surf=tok('--surface','#181c21');
+  const rgb=col=>{const t=document.createElement('canvas').getContext('2d');t.fillStyle='#000';t.fillStyle=col;const v=t.fillStyle;
+    if(v[0]==='#'){const n=parseInt(v.slice(1),16);return [n>>16,n>>8&255,n&255];}const m=v.match(/[\d.]+/g);return m?m.slice(0,3).map(Number):[0,0,0];};
+  const rgba=(col,a)=>'rgba('+rgb(col).join(',')+','+a+')';
   try{await Promise.all(['800 100px "Barlow Condensed"','600 40px Inter','500 40px Inter'].map(f=>document.fonts.load(f)));}catch(e){}
   if(file){const img=await loadImg(file);const s=Math.max(W/img.naturalWidth,H/img.naturalHeight),dw=img.naturalWidth*s,dh=img.naturalHeight*s;x.drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh);}
-  else{let g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#1a1e23');g.addColorStop(1,'#050506');x.fillStyle=g;x.fillRect(0,0,W,H);
-    const rg=x.createRadialGradient(W*.85,H*.35,0,W*.85,H*.35,W);rg.addColorStop(0,accent);rg.addColorStop(1,'rgba(0,0,0,0)');x.globalAlpha=.4;x.fillStyle=rg;x.fillRect(0,0,W,H);x.globalAlpha=1;}
-  let g=x.createLinearGradient(0,0,0,H*.32);g.addColorStop(0,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,H*.32);
-  g=x.createLinearGradient(0,H*.42,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.88)');x.fillStyle=g;x.fillRect(0,H*.42,W,H*.58);
+  else{let g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,surf);g.addColorStop(1,bg);x.fillStyle=g;x.fillRect(0,0,W,H);}
+  // accent glow over the photo, then theme-colored fades behind the text
+  let rg=x.createRadialGradient(W*.9,H*.7,0,W*.9,H*.7,W*1.1);rg.addColorStop(0,rgba(accent,file?.32:.5));rg.addColorStop(1,rgba(accent,0));x.fillStyle=rg;x.fillRect(0,0,W,H);
+  let g=x.createLinearGradient(0,0,0,H*.34);g.addColorStop(0,rgba(bg,.72));g.addColorStop(1,rgba(bg,0));x.fillStyle=g;x.fillRect(0,0,W,H*.34);
+  g=x.createLinearGradient(0,H*.4,0,H);g.addColorStop(0,rgba(bg,0));g.addColorStop(.55,rgba(bg,.6));g.addColorStop(1,rgba(bg,.94));x.fillStyle=g;x.fillRect(0,H*.4,W,H*.6);
+  x.fillStyle=accent;x.fillRect(0,H-14,W,14);
   const M=72,D='"Barlow Condensed","Arial Narrow",sans-serif',B='Inter,system-ui,sans-serif';
   const fit=(t,wt,max,maxW,fam)=>{let s=max;x.font=wt+' '+s+'px '+fam;while(x.measureText(t).width>maxW&&s>18){s-=4;x.font=wt+' '+s+'px '+fam;}return s;};
-  x.textBaseline='alphabetic';x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=20;
+  x.textBaseline='alphabetic';x.shadowColor=rgba(bg,.45);x.shadowBlur=20;
   // big Lift Log logo across the top
-  const ls=fit('LIFT/LOG','800',300,W-2*M,D);let px=M;const ly=M+ls*.8;x.globalAlpha=.92;
-  [['LIFT','#ffffff'],['/',accent],['LOG','#ffffff']].forEach(([t,col])=>{x.fillStyle=col;x.fillText(t,px,ly);px+=x.measureText(t).width;});
+  const ls=fit('LIFT/LOG','800',300,W-2*M,D);let px=M;const ly=M+ls*.8;x.globalAlpha=.94;
+  [['LIFT',ink],['/',accent],['LOG',ink]].forEach(([t,col])=>{x.fillStyle=col;x.fillText(t,px,ly);px+=x.measureText(t).width;});
   x.globalAlpha=1;
-  // bottom: split day, time trained + stats, small date and time
+  // bottom: split day, time trained (accent) + stats, small date and time
   const pr=prCount(w);
   const dateTxt=fmtDate(w.startedAt,{weekday:'short',month:'short',day:'numeric',year:'numeric'})+'  ·  '+fmtTime(w.startedAt)+' – '+fmtTime(w.finishedAt);
-  x.font='500 34px '+B;x.fillStyle='rgba(255,255,255,.8)';const yDate=H-M;x.fillText(dateTxt,M,yDate);
-  const stat=durTxt(w.finishedAt-w.startedAt)+'  ·  '+doneSets(w)+' sets  ·  '+fmtW(vol(w))+' '+S.unit+(pr?'  ·  '+pr+' PR':'');
-  const ss=fit(stat,'600',54,W-2*M,B);x.fillStyle='#ffffff';const yStat=yDate-34-30;x.fillText(stat,M,yStat);
-  const day=(w.name||'Workout').toUpperCase();const ds=fit(day,'800',160,W-2*M,D);const yDay=yStat-ss-26;x.fillText(day,M,yDay);
+  x.font='500 34px '+B;x.fillStyle=rgba(ink,.78);const yDate=H-M;x.fillText(dateTxt,M,yDate);
+  const dur=durTxt(w.finishedAt-w.startedAt), rest='  ·  '+doneSets(w)+' sets  ·  '+fmtW(vol(w))+' '+S.unit+(pr?'  ·  '+pr+' PR':'');
+  const ss=fit(dur+rest,'600',54,W-2*M,B);const yStat=yDate-34-30;
+  x.fillStyle=accent;x.fillText(dur,M,yStat);x.fillStyle=ink;x.fillText(rest,M+x.measureText(dur).width,yStat);
+  const day=(w.name||'Workout').toUpperCase();const ds=fit(day,'800',160,W-2*M,D);const yDay=yStat-ss-26;x.fillStyle=ink;x.fillText(day,M,yDay);
   x.shadowBlur=0;x.fillStyle=accent;x.fillRect(M,yDay-ds*.8-36,130,12);
   return c;
 }
