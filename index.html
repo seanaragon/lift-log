@@ -663,30 +663,25 @@ async function drawCard(w,file,fmt){
   try{await Promise.all(['800 100px "Barlow Condensed"','600 40px Inter','500 40px Inter'].map(f=>document.fonts.load(f)));}catch(e){}
   if(file){const img=await loadImg(file);const s=Math.max(W/img.naturalWidth,H/img.naturalHeight),dw=img.naturalWidth*s,dh=img.naturalHeight*s;x.drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh);}
   else{x.fillStyle=bg;x.fillRect(0,0,W,H);}
-  const D='"Barlow Condensed","Arial Narrow",sans-serif',B='Inter,system-ui,sans-serif',cx=W/2;
+  const M=72,top=fmt==='story'?150:M,bot=fmt==='story'?200:M,D='"Barlow Condensed","Arial Narrow",sans-serif',B='Inter,system-ui,sans-serif';
   const fit=(t,wt,max,maxW,fam)=>{let s=max;x.font=wt+' '+s+'px '+fam;while(x.measureText(t).width>maxW&&s>18){s-=4;x.font=wt+' '+s+'px '+fam;}return s;};
-  // plain photo, readable text through a soft shadow only (no fog / gradients)
-  x.textBaseline='alphabetic';x.textAlign='center';
+  // plain photo; a soft shadow keeps the text readable (no fog / gradients)
+  x.textBaseline='alphabetic';x.textAlign='left';
   if(file){x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=14;x.shadowOffsetY=2;}
-  // stats, stacked and centered: label small, value big
-  const pr=prCount(w), lifts=w.exercises.filter(e=>e.sets.some(s=>s.done)).length;
-  const stats=[['Workout',(w.name||'Workout').toUpperCase()],['Time',durTxt(w.finishedAt-w.startedAt)],['Sets',String(doneSets(w))]];
-  if(pr)stats.push(['PRs',String(pr)]);else if(lifts)stats.push(['Lifts',String(lifts)]);
-  const LBL=20,VAL=fmt==='story'?66:56,GAP=fmt==='story'?30:20;
-  const blockH=stats.length*(LBL+8+VAL)+(stats.length-1)*GAP;
-  const logoS=fmt==='story'?84:72, dateS=22;
-  const total=blockH+40+logoS+24+dateS;
-  let y=H-(fmt==='story'?210:96)-total;
-  stats.forEach(([l,v],i)=>{
-    y+=LBL;x.font='600 '+LBL+'px '+B;x.fillStyle=accent;x.fillText(l.toUpperCase(),cx,y);
-    const vs=fit(v,'800',VAL,W-160,D);y+=8+VAL;x.fillStyle=ink;x.fillText(v,cx,y);
-    y+=GAP;});
-  // small Lift Log barbell icon (same shape as the app icon, no tile) in the theme accent, then date and time
-  y+=40-GAP;const k=logoS/176,ox=cx-256*k,oy=y-168*k;x.fillStyle=accent;
-  [[96,248,320,16],[150,168,34,176],[190,196,26,120],[328,168,34,176],[296,196,26,120],[118,228,26,56],[368,228,26,56]].forEach(([rx,ry,rw,rh])=>x.fillRect(ox+rx*k,oy+ry*k,rw*k,rh*k));
-  y+=logoS+24+dateS;x.font='500 '+dateS+'px '+B;x.globalAlpha=.85;x.fillStyle=ink;
-  x.fillText(fmtDate(w.startedAt,{weekday:'short',month:'short',day:'numeric',year:'numeric'})+'  ·  '+fmtTime(w.startedAt)+' – '+fmtTime(w.finishedAt),cx,y);
-  x.globalAlpha=1;
+  // top-left: barbell logo (app icon shape, no tile, accent color) + LIFT/LOG
+  const LS=110,cap=LS*.72,k=cap/176,bx=M-118*k,by=top+cap*0-168*k+4;
+  x.fillStyle=accent;[[96,248,320,16],[150,168,34,176],[190,196,26,120],[328,168,34,176],[296,196,26,120],[118,228,26,56],[368,228,26,56]].forEach(([rx,ry,rw,rh])=>x.fillRect(bx+rx*k,by+ry*k,rw*k,rh*k));
+  let px=M+276*k+22;const ly=top+cap+4;x.font='800 '+LS+'px '+D;
+  [['LIFT',ink],['/',accent],['LOG',ink]].forEach(([t,col])=>{x.fillStyle=col;x.fillText(t,px,ly);px+=x.measureText(t).width;});
+  // bottom-left: split day, time trained + sets (+ PRs), small date and time
+  const pr=prCount(w);
+  x.font='500 26px '+B;x.globalAlpha=.85;x.fillStyle=ink;const yDate=H-bot;
+  x.fillText(fmtDate(w.startedAt,{weekday:'short',month:'short',day:'numeric',year:'numeric'})+'  ·  '+fmtTime(w.startedAt)+' – '+fmtTime(w.finishedAt),M,yDate);x.globalAlpha=1;
+  const dur=durTxt(w.finishedAt-w.startedAt),rest='  ·  '+doneSets(w)+' sets'+(pr?'  ·  '+pr+' PR':'');
+  fit(dur+rest,'600',38,W-2*M,B);const yStat=yDate-26-24;
+  x.fillStyle=accent;x.fillText(dur,M,yStat);x.fillStyle=ink;x.fillText(rest,M+x.measureText(dur).width,yStat);
+  const day=(w.name||'Workout').toUpperCase(),ds=fit(day,'800',96,W-2*M,D),yDay=yStat-38-20;x.fillStyle=ink;x.fillText(day,M,yDay);
+  x.shadowBlur=0;x.shadowOffsetY=0;x.fillStyle=accent;x.fillRect(M,yDay-ds*.72-30,90,9);
   return c;
 }
 async function showCard(){
