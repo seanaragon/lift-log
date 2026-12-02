@@ -168,6 +168,31 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
 .sync{font-size:12px;color:var(--muted);text-align:center}
 .toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 64px);left:50%;transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600}
 @media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+.btn.grow2{flex:2 1 0}
+.link-danger{align-self:flex-start;border:0;background:none;color:var(--bad);font-weight:600;font-size:14px;padding:6px 0}
+@media (prefers-reduced-motion:no-preference){
+  :root{--ease:cubic-bezier(.2,0,0,1)}
+  .btn,.chip,.icon-btn,.seg button,.check,.day,.sw,.theme-btn,nav.tabs button,.sugg button,.timer button,.link-danger{transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease),opacity .15s var(--ease),transform .12s var(--ease)}
+  .btn:active,.chip:active,.icon-btn:active,.seg button:active,.check:active,.day:active,.sw:active,.theme-btn:active,nav.tabs button:active,.sugg button:active,.timer button:active{transform:scale(.97)}
+  .go-fade{animation:goFade .2s var(--ease)}
+  @keyframes goFade{from{opacity:.001;transform:translateY(4px)}}
+  .sheet-bg{animation:fadeIn .18s var(--ease)}
+  .sheet{animation:sheetUp .24s var(--ease)}
+  .sheet-bg.closing{animation:fadeOut .16s var(--ease) forwards}
+  .sheet-bg.closing .sheet{animation:sheetDown .16s var(--ease) forwards}
+  @keyframes fadeIn{from{opacity:0}}
+  @keyframes fadeOut{to{opacity:0}}
+  @keyframes sheetUp{from{opacity:.001;transform:translateY(12px)}}
+  @keyframes sheetDown{to{opacity:.001;transform:translateY(12px)}}
+  .hist-detail,.card-img{animation:goFade .2s var(--ease)}
+  section.card.just{animation:goFade .24s var(--ease)}
+  tr.just .check{animation:pop .3s var(--ease)}
+  @keyframes pop{45%{transform:scale(1.14)}}
+  .timer.enter{animation:rise .22s var(--ease)}
+  @keyframes rise{from{opacity:0;transform:translate(-50%,8px)}}
+  .toast{animation:toastIn .18s var(--ease)}
+  @keyframes toastIn{from{opacity:0;transform:translate(-50%,-6px)}}
+}
 </style>
 
 </head>
@@ -423,7 +448,7 @@ function tickRest(){
   if(over&&!rest.beeped){rest.beeped=true;beep();}
   if(left<-30){stopRest();return;}
   const t=Math.abs(left), txt=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
-  $('timer-slot').innerHTML='<div class="timer'+(over?' over':'')+'" role="timer"><div class="clock num"><small>'+(over?'Rest over · next set':'Rest')+'</small>'+(over?'+':'')+txt+'</div>'+
+  const isNew=!$('timer-slot').querySelector('.timer');$('timer-slot').innerHTML='<div class="timer'+(over?' over':'')+(isNew?' enter':'')+'" role="timer"><div class="clock num"><small>'+(over?'Rest over · next set':'Rest')+'</small>'+(over?'+':'')+txt+'</div>'+
     '<button data-act="rest-adj" data-v="-15">−15</button><button data-act="rest-adj" data-v="15">+15</button><button data-act="rest-stop">Skip</button></div>';
   rest.id=setTimeout(tickRest,250);
 }
@@ -479,13 +504,13 @@ function renderTrain(){
     let cmp='';
     if(prev&&done.length){const a=bestOf(done),b=bestOf(prev.sets);const d=a-b;
       cmp=d>0.05?'<span class="cmp up">▲ Beating last time (+'+fmtW(Math.round(d*10)/10)+' est. 1RM)</span>':d<-0.05?'<span class="cmp down">▼ Below last time ('+fmtW(Math.round(d*10)/10)+' est. 1RM)</span>':'<span class="cmp same">= Matching last time</span>';}
-    h+='<section class="card"><div class="ex-head"><span class="ord">'+(ei+1)+'</span><h3>'+esc(e.name)+'</h3>'+
+    h+='<section class="card'+(justEx===ei?' just':'')+'"><div class="ex-head"><span class="ord">'+(ei+1)+'</span><h3>'+esc(e.name)+'</h3>'+
       (ei>0?'<button class="icon-btn" data-act="ex-up" data-ei="'+ei+'" aria-label="Move up">↑</button>':'')+
       '<button class="icon-btn" data-act="ex-del" data-ei="'+ei+'" aria-label="Remove '+esc(e.name)+'">✕</button></div>'+
       '<div class="ex-meta">'+(ptxt?'<span>Plan: <span class="num">'+plan.sets+(plan.sets>1?' sets':' set')+' · '+esc(ptxt)+'</span></span>':'')+(prev?'<span>Last ('+fmtDate(prev.w.startedAt,{month:'short',day:'numeric'})+'): <span class="num">'+prev.sets.map(setTxt).join(', ')+'</span></span>':'<span>First time logging this lift</span>')+
       (sg?'<div class="sugg"><span>'+sg.text+'</span><button data-act="sugg" data-ei="'+ei+'">Use</button></div>':'')+cmp+'</div>'+
       '<table class="sets"><thead><tr><th>Set</th><th>'+S.unit+'</th><th>Reps</th><th>Done</th></tr></thead><tbody>'+
-      e.sets.map((s,si)=>'<tr class="'+(s.done?'done':'')+'"><td class="num muted">'+(si+1)+'</td>'+
+      e.sets.map((s,si)=>'<tr class="'+(s.done?'done':'')+(justSet===ei+'_'+si?' just':'')+'"><td class="num muted">'+(si+1)+'</td>'+
         '<td><input id="w'+ei+'_'+si+'" inputmode="decimal" data-act="set" data-f="w" data-ei="'+ei+'" data-si="'+si+'" value="'+esc(s.w)+'" placeholder="0" aria-label="Weight, set '+(si+1)+'"></td>'+
         '<td><input id="r'+ei+'_'+si+'" inputmode="numeric" data-act="set" data-f="r" data-ei="'+ei+'" data-si="'+si+'" value="'+esc(s.r)+'" placeholder="'+repPh(w,e)+'" aria-label="Reps, set '+(si+1)+'"></td>'+
         '<td><button class="del-set" data-act="set-del" data-ei="'+ei+'" data-si="'+si+'" aria-label="Delete set '+(si+1)+'">−</button><button class="check" data-act="done" data-ei="'+ei+'" data-si="'+si+'" aria-pressed="'+!!s.done+'" aria-label="Mark set '+(si+1)+' done">✓</button></td></tr>').join('')+
@@ -497,7 +522,7 @@ function renderTrain(){
     '<input class="dt num" id="rest-custom" data-act="rest-custom" inputmode="numeric" value="'+fmtRest(S.rest)+'" aria-label="Rest time, minutes:seconds" style="width:84px;text-align:center;font-size:16px"></div>'+
     '<div class="seg" role="group" aria-label="Quick rest lengths" style="align-self:flex-start">'+[60,90,120,180,240,300].map(v=>'<button data-act="rest-len" data-v="'+v+'" aria-pressed="'+(S.rest===v)+'">'+(v%60?fmtRest(v):(v/60)+'m')+'</button>').join('')+'</div>'+
     '<span class="muted" style="font-size:12px">Type any time, like 3:30 or 45 (seconds). Starts when you tick a set.</span></div>';
-  h+='<div class="row"><button class="btn danger" data-act="discard">Discard</button><button class="btn good grow" data-act="finish">Finish workout · '+doneSets(w)+' sets</button></div>';
+  h+='<button class="link-danger" data-act="discard">Discard this workout</button><button class="btn good block" data-act="finish">Finish workout · '+doneSets(w)+' sets</button>';
   return h;
 }
 /* ---------- theme ---------- */
@@ -521,7 +546,7 @@ function themeSheet(){
     '<p class="muted" style="margin:0;font-size:12.5px">Auto follows your phone’s light or dark setting. Black is pure black, easy on OLED screens.</p>'+
     '<div class="label">Accent color</div><div class="swatches">'+ACCENTS.map(([v,l,show])=>'<button class="sw" data-act="theme-accent" data-v="'+v+'" aria-label="'+l+'" aria-pressed="'+((t.accent||'')===v)+'" style="background:'+(show||v)+'"></button>').join('')+'</div>'+
     '<label class="picker"><input type="color" id="accent-picker" data-act="theme-custom" value="'+cur+'"><span>Pick any color</span></label>'+
-    '<div class="row"><button class="btn ghost grow" data-act="theme-reset">Reset to default</button><button class="btn primary grow" data-act="sheet-close-btn">Done</button></div>');
+    '<div class="row"><button class="btn ghost grow" data-act="theme-reset">Reset to default</button><button class="btn primary grow2" data-act="sheet-close-btn">Done</button></div>');
 }
 const fmtRest=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function parseRest(v){v=String(v).trim();if(!v)return null;
@@ -548,7 +573,7 @@ function renderEdit(){
       '</tbody></table><div class="ex-foot"><button class="btn ghost small" data-act="ed-ex-add" data-di="'+di+'">+ Add lift</button></div></section>';
   });
   h+='<button class="btn ghost block" data-act="ed-day-add">+ Add a training day</button>';
-  h+='<div class="row"><button class="btn danger small" data-act="ed-reset">Reset to starter split</button><button class="btn danger small" data-act="ed-clear">Start from blank</button></div>';
+  h+='<div class="row" style="gap:20px"><button class="link-danger" data-act="ed-reset">Reset to starter split</button><button class="link-danger" data-act="ed-clear">Start from blank</button></div><button class="btn primary block" data-act="edit-done">Done</button>';
   h+='<p class="muted" style="margin:0;font-size:12px">Your workout history stays the same when you edit the split. Lifts are matched by name, so keep a lift’s name the same to keep its progress chart going.</p>';
   return h+datalist();
 }
@@ -604,7 +629,7 @@ function importSheet(){
     '<pre class="muted" style="margin:0;font-family:var(--mono);font-size:12px;background:var(--sunk);border-radius:10px;padding:10px;overflow-x:auto">PUSH DAY\nBench Press 2 sets 60 8\nShoulder Press 2 sets 15to20kg 5to8 reps\nLateral Raises 2 sets 10 f\n\nPULL DAY\nLat Pulldown 2 sets 50-60kg 6-10 reps\n…</pre>'+
     '<textarea id="imp-text" data-act="imp" rows="9" placeholder="Paste your split here" style="width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px;font-size:15px;font-family:var(--body);resize:vertical"></textarea>'+
     '<div id="imp-prev" class="muted" style="font-size:13.5px">Nothing pasted yet.</div>'+
-    '<div class="row"><button class="btn ghost grow" data-act="sheet-close-btn">Cancel</button><button class="btn ghost grow" data-act="imp-add" id="imp-add" disabled>Add as new days</button><button class="btn primary grow" data-act="imp-replace" id="imp-rep" disabled>Replace my split</button></div>');
+    '<div class="row"><button class="btn ghost grow" data-act="sheet-close-btn">Cancel</button><button class="btn ghost grow" data-act="imp-add" id="imp-add" disabled>Add as new days</button><button class="btn primary grow2" data-act="imp-replace" id="imp-rep" disabled>Replace my split</button></div>');
   setTimeout(()=>{const t=$('imp-text');t&&t.focus();},50);
 }
 function updateImportPreview(){
@@ -622,12 +647,11 @@ function photoSheet(wid){
   const w=S.workouts.find(x=>x.id===wid);if(!w)return;
   card={wid,file:null,fmt:card.fmt||'post',url:null,blob:null};
   sheet('<h2>Workout card</h2><p class="muted" style="margin:0">Take a photo and Lift Log adds your split day, time trained, date and logo on top.</p>'+
-    '<div class="row"><label class="btn primary grow" for="ph-cam-in">Take photo</label><label class="btn ghost grow" for="ph-lib-in">Choose photo</label></div>'+
+    '<div class="row"><label class="btn ghost grow" for="ph-lib-in">Choose photo</label><button class="btn ghost grow" data-act="ph-none">No photo</button></div>'+
     '<input type="file" accept="image/*" capture="environment" id="ph-cam-in" class="vh-input"><input type="file" accept="image/*" id="ph-lib-in" class="vh-input">'+
-    '<button class="btn ghost block" data-act="ph-none">Make a card without a photo</button>'+
     (S.photoPrompt===false?'<button class="btn ghost small" data-act="ph-ask" style="align-self:flex-start">Ask me after every workout</button>'
       :'<button class="btn small" data-act="ph-never" style="align-self:flex-start;background:none;color:var(--muted);padding-left:0">Don’t ask after workouts</button>')+
-    '<button class="btn ghost block" data-act="sheet-close-btn">Not now</button>');
+    '<div class="row"><button class="btn ghost grow" data-act="sheet-close-btn">Not now</button><label class="btn primary grow2" for="ph-cam-in">Take photo</label></div>');
 }
 function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),i=new Image();
   i.onload=()=>{res(i);setTimeout(()=>URL.revokeObjectURL(u),2000);};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('image'));};i.src=u;});}
@@ -675,10 +699,10 @@ async function showCard(){
     let canShare=false;try{canShare=!!(navigator.canShare&&navigator.canShare({files:[new File([blob],'card.jpg',{type:'image/jpeg'})]}));}catch(e){}
     sheet('<h2>Workout card</h2><img class="card-img" src="'+card.url+'" alt="Workout card for '+esc(w.name)+'">'+
       '<div class="seg" role="group" aria-label="Card size" style="align-self:center"><button data-act="ph-fmt" data-v="post" aria-pressed="'+(card.fmt==='post')+'">Post 4:5</button><button data-act="ph-fmt" data-v="story" aria-pressed="'+(card.fmt==='story')+'">Story 9:16</button></div>'+
-      '<div class="row">'+(canShare?'<button class="btn primary grow" data-act="ph-share">Share</button>':'')+'<button class="btn '+(canShare?'ghost':'primary')+' grow" data-act="ph-save">Save to phone</button></div>'+
       '<p class="muted" style="margin:0;font-size:12.5px;text-align:center">Or press and hold the picture to save it.</p>'+
-      '<div class="row"><button class="btn ghost grow" data-act="ph-retake">Different photo</button><button class="btn ghost grow" data-act="sheet-close-btn">Done</button></div>');
-  }catch(e){sheet('<h2>Workout card</h2><p class="muted" style="margin:0">That photo couldn’t be opened. Try another one.</p><button class="btn primary block" data-act="ph-retake">Choose again</button><button class="btn ghost block" data-act="sheet-close-btn">Close</button>');}
+      '<div class="row"><button class="btn ghost grow" data-act="ph-retake">Different photo</button>'+(canShare?'<button class="btn ghost grow" data-act="ph-save">Save to phone</button>':'')+'</div>'+
+      '<div class="row"><button class="btn ghost grow" data-act="sheet-close-btn">Done</button>'+(canShare?'<button class="btn primary grow2" data-act="ph-share">Share</button>':'<button class="btn primary grow2" data-act="ph-save">Save to phone</button>')+'</div>');
+  }catch(e){sheet('<h2>Workout card</h2><p class="muted" style="margin:0">That photo couldn’t be opened. Try another one.</p><div class="row"><button class="btn ghost grow" data-act="sheet-close-btn">Close</button><button class="btn primary grow2" data-act="ph-retake">Choose again</button></div>');}
 }
 const cardName=()=>'lift-log-'+toLocalInput(Date.now()).slice(0,10)+'.jpg';
 async function shareCard(){
@@ -717,7 +741,7 @@ function renderHistory(){
         '<div class="when" style="margin-top:6px"><label for="hs-'+w.id+'">Start</label><input class="dt" type="datetime-local" id="hs-'+w.id+'" data-act="h-start" data-v="'+w.id+'" value="'+toLocalInput(w.startedAt)+'"></div>'+
         '<div class="when"><label for="he-'+w.id+'">End</label><input class="dt" type="datetime-local" id="he-'+w.id+'" data-act="h-end" data-v="'+w.id+'" value="'+toLocalInput(w.finishedAt)+'"></div>'+
         '<p class="muted" style="margin:0;font-size:12px">▲ / ▼ is the change in estimated 1RM against the last time you did that lift.</p>'+
-        '<div class="row"><button class="btn primary small" data-act="ph-open" data-v="'+w.id+'">Photo card</button><button class="btn danger small" data-act="hist-del" data-v="'+w.id+'">Delete workout</button></div></div>';
+        '<button class="link-danger" data-act="hist-del" data-v="'+w.id+'">Delete this workout</button><button class="btn primary block" data-act="ph-open" data-v="'+w.id+'">Photo card</button></div>';
     }
     h+='</div>';
   });
@@ -768,25 +792,36 @@ function chart(pts){
 }
 function niceStep(raw){const p=Math.pow(10,Math.floor(Math.log10(raw||1)));const n=raw/p;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p;}
 
+let justSet=null,justEx=null,lastScreen=null;
 function render(){
+  const screen=tab+(tab==='train'&&active()?'-live':'');
   $('view').innerHTML=(tab==='edit'?renderEdit():tab==='train'?renderTrain():tab==='history'?renderHistory():renderProgress())+'<div class="sync" id="sync">'+syncText()+'</div>';
   ['train','history','progress'].forEach(t=>{const b=$('t-'+t);if(t===tab||(t==='train'&&tab==='edit'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  if(lastScreen!==null&&lastScreen!==screen&&!calm()){const v=$('view');v.classList.remove('go-fade');void v.offsetWidth;v.classList.add('go-fade');}
+  lastScreen=screen;justSet=null;justEx=null;
   $('u-lb').setAttribute('aria-pressed',S.unit==='lb');$('u-kg').setAttribute('aria-pressed',S.unit==='kg');
   const form=$('add-ex-form');
   if(form)form.addEventListener('submit',ev=>{ev.preventDefault();const v=$('ex-input').value.trim();if(!v)return;const w=active();
-    const name=libNames().find(n=>same(n,v))||v;w.exercises.push(newExercise(name,w));touch(w);render();});
+    const name=libNames().find(n=>same(n,v))||v;w.exercises.push(newExercise(name,w));justEx=w.exercises.length-1;touch(w);render();});
 }
 
 /* ---------- sheets ---------- */
-function sheet(inner){$('overlay').innerHTML='<div class="sheet-bg" data-act="sheet-close"><div class="sheet" role="dialog" aria-modal="true">'+inner+'</div></div>';}
-function closeSheet(){$('overlay').innerHTML='';}
-let confirmCb=null;
-function confirmSheet(title,body,label,cb){confirmCb=cb;sheet('<h2>'+esc(title)+'</h2><p class="muted" style="margin:0">'+esc(body)+'</p><div class="row"><button class="btn ghost grow" data-act="sheet-close-btn">Cancel</button><button class="btn grow" style="background:var(--bad);color:#fff" data-act="confirm-yes">'+esc(label)+'</button></div>');}
+const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function sheet(inner){const o=$('overlay'),cur=o.querySelector('.sheet-bg:not(.closing) .sheet');
+  if(cur){cur.innerHTML=inner;return;}
+  o.innerHTML='<div class="sheet-bg" data-act="sheet-close"><div class="sheet" role="dialog" aria-modal="true">'+inner+'</div></div>';}
+function closeSheet(){const o=$('overlay'),bg=o.querySelector('.sheet-bg:not(.closing)');if(!bg){return;}
+  if(calm()){o.innerHTML='';return;}
+  bg.classList.add('closing');bg.removeAttribute('data-act');setTimeout(()=>{if(bg.isConnected)bg.remove();},170);}
+let confirmCb=null,confirmAt=0;
+function confirmSheet(title,body,label,cb){confirmCb=cb;confirmAt=Date.now();
+  sheet('<h2>'+esc(title)+'</h2><p class="muted" style="margin:0">'+esc(body)+'</p><div class="row"><button class="btn danger grow" data-act="confirm-yes">'+esc(label)+'</button><button class="btn primary grow2" data-act="sheet-close-btn" id="confirm-keep">Keep it</button></div>');
+  setTimeout(()=>{const k=$('confirm-keep');k&&k.focus({preventScroll:true});},30);}
 function installSheet(){
   const lb=S.lastBackup?fmtDate(S.lastBackup,{month:'short',day:'numeric',year:'numeric'})+' at '+fmtTime(S.lastBackup):'never';
   sheet('<h2>Backup</h2><p class="muted" style="margin:0">Your workouts are stored only on this phone. Save a backup file now and then, and keep it somewhere safe (Files, iCloud Drive, Google Drive or email it to yourself). Use it to move your log to a new phone.</p>'+
   '<p style="margin:0">Last backup: <b>'+lb+'</b></p>'+
-  '<div class="row"><button class="btn primary grow" data-act="export">Save backup file</button><button class="btn ghost grow" data-act="import-file">Restore from file</button></div>'+
+  '<div class="row"><button class="btn ghost grow" data-act="import-file">Restore from file</button><button class="btn primary grow2" data-act="export">Save backup file</button></div>'+
   '<input type="file" id="restore-input" accept=".json,application/json" hidden>'+
   '<h3>Install on your home screen</h3><ul><li><b>iPhone (Safari):</b> Share → Add to Home Screen.</li><li><b>Android (Chrome):</b> ⋮ menu → Install app.</li></ul>'+
   '<p class="muted" style="margin:0;font-size:13px">After the first open it works with no internet.</p><button class="btn ghost block" data-act="sheet-close-btn">Close</button>');
@@ -840,7 +875,7 @@ document.addEventListener('click',ev=>{
     case 'ed-ex-del':S.split[+el.dataset.di].ex.splice(+el.dataset.xi,1);saveSplit();render();break;
     case 'ed-reset':confirmSheet('Reset to the starter split?','Your days and lifts go back to the starter Anterior / Posterior / Lower Body split. Workout history is kept.','Reset',()=>{S.split=starterSplit();saveSplit();render();});break;
     case 'ed-clear':confirmSheet('Start from a blank split?','All days are removed so you can build your own. Workout history is kept.','Clear split',()=>{S.split=[{id:'d_'+Date.now().toString(36),name:'Day 1',ex:[{name:'',sets:2,w:'',r:'',note:''}]}];saveSplit();render();});break;
-    case 'done':{const s=w.exercises[ei].sets[si];s.done=!s.done;touch(w);if(s.done)startRest();render();break;}
+    case 'done':{const s=w.exercises[ei].sets[si];s.done=!s.done;touch(w);if(s.done){startRest();justSet=ei+'_'+si;try{navigator.vibrate&&navigator.vibrate(12);}catch(e){}}render();break;}
     case 'set-add':{const sets=w.exercises[ei].sets,l=sets[sets.length-1];sets.push({w:l?l.w:'',r:l?l.r:'',done:false});touch(w);render();break;}
     case 'set-del':w.exercises[ei].sets.splice(si,1);touch(w);render();break;
     case 'sugg':applySugg(w,ei);break;
@@ -855,7 +890,7 @@ document.addEventListener('click',ev=>{
     case 'hist-del':confirmSheet('Delete this workout?','It is removed from your history and progress charts. This can’t be undone.','Delete',()=>deleteWorkout(v));break;
     case 'sheet-close':if(ev.target===el)closeSheet();break;
     case 'sheet-close-btn':closeSheet();break;
-    case 'confirm-yes':{const cb=confirmCb;confirmCb=null;closeSheet();cb&&cb();break;}
+    case 'confirm-yes':{if(Date.now()-confirmAt<350)break;const cb=confirmCb;confirmCb=null;closeSheet();cb&&cb();break;}
   }
 });
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeSheet();});
