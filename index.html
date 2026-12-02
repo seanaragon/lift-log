@@ -672,20 +672,19 @@ async function drawCard(w,file,fmt){
   const pr=prCount(w), lifts=w.exercises.filter(e=>e.sets.some(s=>s.done)).length;
   const stats=[['Workout',(w.name||'Workout').toUpperCase()],['Time',durTxt(w.finishedAt-w.startedAt)],['Sets',String(doneSets(w))]];
   if(pr)stats.push(['PRs',String(pr)]);else if(lifts)stats.push(['Lifts',String(lifts)]);
-  const LBL=24,VAL=fmt==='story'?80:68,GAP=fmt==='story'?36:24;
-  const blockH=stats.length*(LBL+10+VAL)+(stats.length-1)*GAP;
-  const logoS=fmt==='story'?100:86, dateS=24;
-  const total=blockH+56+logoS*.8+30+dateS;
+  const LBL=20,VAL=fmt==='story'?66:56,GAP=fmt==='story'?30:20;
+  const blockH=stats.length*(LBL+8+VAL)+(stats.length-1)*GAP;
+  const logoS=fmt==='story'?84:72, dateS=22;
+  const total=blockH+40+logoS+24+dateS;
   let y=H-(fmt==='story'?210:96)-total;
   stats.forEach(([l,v],i)=>{
     y+=LBL;x.font='600 '+LBL+'px '+B;x.fillStyle=accent;x.fillText(l.toUpperCase(),cx,y);
-    const vs=fit(v,'800',VAL,W-160,D);y+=10+VAL;x.fillStyle=ink;x.fillText(v,cx,y);
+    const vs=fit(v,'800',VAL,W-160,D);y+=8+VAL;x.fillStyle=ink;x.fillText(v,cx,y);
     y+=GAP;});
-  // Lift Log logo under the stats, then a small date and time
-  y+=56-GAP+logoS*.8;x.font='800 '+logoS+'px '+D;
-  const parts=[['LIFT',ink],['/',accent],['LOG',ink]],lw=parts.reduce((a,p)=>a+x.measureText(p[0]).width,0);
-  let px=cx-lw/2;x.textAlign='left';parts.forEach(([t,col])=>{x.fillStyle=col;x.fillText(t,px,y);px+=x.measureText(t).width;});
-  x.textAlign='center';y+=30+dateS;x.font='500 '+dateS+'px '+B;x.globalAlpha=.85;x.fillStyle=ink;
+  // small Lift Log barbell icon (same shape as the app icon, no tile) in the theme accent, then date and time
+  y+=40-GAP;const k=logoS/176,ox=cx-256*k,oy=y-168*k;x.fillStyle=accent;
+  [[96,248,320,16],[150,168,34,176],[190,196,26,120],[328,168,34,176],[296,196,26,120],[118,228,26,56],[368,228,26,56]].forEach(([rx,ry,rw,rh])=>x.fillRect(ox+rx*k,oy+ry*k,rw*k,rh*k));
+  y+=logoS+24+dateS;x.font='500 '+dateS+'px '+B;x.globalAlpha=.85;x.fillStyle=ink;
   x.fillText(fmtDate(w.startedAt,{weekday:'short',month:'short',day:'numeric',year:'numeric'})+'  ·  '+fmtTime(w.startedAt)+' – '+fmtTime(w.finishedAt),cx,y);
   x.globalAlpha=1;
   return c;
