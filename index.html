@@ -463,6 +463,42 @@ const canNotif=()=>{try{return 'Notification' in window&&'serviceWorker' in navi
 function notifToggleHtml(){if(!canNotif())return '';const on=!!S.notif&&Notification.permission==='granted';
   return '<button class="notif-row" data-act="notif-toggle" aria-pressed="'+on+'"><span>Workout bar in notifications<small>See the next set and tick it off without opening the app</small></span><b>'+(on?'On':'Off')+'</b></button>';}
 function notifSync(loud){clearTimeout(notifT);notifT=setTimeout(()=>notifShow(loud),loud?0:300);}
+const clk=ms=>{const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0');};
+const isAndroid=/Android/i.test(navigator.userAgent||'');
+let nImg={key:'',img:'',icon:'',badge:''};
+// the bar's picture looks like the lift's card in the app: number + name, plan, and the set row (set / kg / reps / done)
+function notifArt(w,nx){
+  const cs=getComputedStyle(document.documentElement),tok=(n,d)=>cs.getPropertyValue(n).trim()||d;
+  const ac=tok('--accent','#ff7a3d'),surf=tok('--surface','#181c21'),sunk=tok('--sunk','#12161a'),ink=tok('--ink','#eef1f4'),mut=tok('--muted','#8d97a3'),line=tok('--line','#2a3038');
+  const plan=nx?planFor(w.splitId,nx.e.name):null,ptxt=planTxt(plan);
+  const key=[ac,surf,ink,nx?nx.ei+'|'+nx.si+'|'+nx.e.name+'|'+nx.wt+'|'+nx.rp+'|'+nx.n:'-',ptxt,S.unit].join('|');
+  if(nImg.key===key)return nImg;
+  const D='"Barlow Condensed","Arial Narrow",sans-serif',B='Inter,system-ui,sans-serif',M='"JetBrains Mono",ui-monospace,monospace';
+  const bars=(x,ox,oy,k,col)=>{x.fillStyle=col;[[96,248,320,16],[150,168,34,176],[190,196,26,120],[328,168,34,176],[296,196,26,120],[118,228,26,56],[368,228,26,56]].forEach(([a,b,c,d])=>x.fillRect(ox+a*k,oy+b*k,c*k,d*k));};
+  const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');
+  x.fillStyle=surf;x.fillRect(0,0,1024,512);x.textBaseline='alphabetic';
+  const fit=(t,wt,max,maxW,fam)=>{let s=max;x.font=wt+' '+s+'px '+fam;while(x.measureText(t).width>maxW&&s>20){s-=4;x.font=wt+' '+s+'px '+fam;}return s;};
+  if(nx){
+    x.font='500 34px '+M;x.fillStyle=mut;const ord=String(nx.ei+1);x.fillText(ord,56,118);const ow=x.measureText(ord).width+22;
+    fit(nx.e.name.toUpperCase(),'800',86,1024-112-ow,D);x.fillStyle=ink;x.fillText(nx.e.name.toUpperCase(),56+ow,118);
+    if(ptxt){x.font='500 32px '+M;x.fillStyle=mut;x.fillText('Plan: '+plan.sets+(plan.sets>1?' sets':' set')+' · '+ptxt,56,178);}
+    // header row
+    const cols=[56,170,560],y0=ptxt?262:222;x.font='600 24px '+B;x.fillStyle=mut;
+    x.fillText('SET',cols[0],y0);x.fillText(S.unit.toUpperCase(),cols[1],y0);x.fillText('REPS',cols[2],y0);x.textAlign='right';x.fillText('DONE',968,y0);x.textAlign='left';
+    x.fillStyle=line;x.fillRect(40,y0+22,944,2);
+    // set row
+    const ry=y0+46,rh=104;x.font='500 40px '+M;x.fillStyle=mut;x.fillText(String(nx.si+1),cols[0]+6,ry+66);
+    const box=(bx,bw,t)=>{x.fillStyle=sunk;x.beginPath();x.roundRect(bx,ry,bw,rh,18);x.fill();x.font='700 50px '+M;x.fillStyle=ink;x.textAlign='center';x.fillText(t,bx+bw/2,ry+70);x.textAlign='left';};
+    box(cols[1],370,nx.wt!==''&&nx.wt!=null?fmtW(+nx.wt):'–');box(cols[2],300,nx.rp==='F'?'fail':nx.rp!==''&&nx.rp!=null?String(nx.rp):'–');
+    x.strokeStyle=line;x.lineWidth=4;x.beginPath();x.roundRect(880,ry+8,88,88,20);x.stroke();
+    x.strokeStyle=ac;x.lineWidth=7;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(903,ry+54);x.moveTo(902,ry+52);x.lineTo(918,ry+70);x.lineTo(946,ry+32);x.stroke();
+    x.font='600 26px '+B;x.fillStyle=mut;x.fillText('Set '+(nx.si+1)+' of '+nx.n,56,ry+rh+50);
+  }else{fit('ALL SETS DONE','800',96,912,D);x.fillStyle=ink;x.fillText('ALL SETS DONE',56,230);x.font='500 34px '+B;x.fillStyle=mut;x.fillText('Open Lift Log and tap Finish workout',56,300);}
+  const r=document.createElement('canvas');r.width=r.height=192;bars(r.getContext('2d'),96-256*.36,96-256*.36,.36,ac);
+  const g=document.createElement('canvas');g.width=g.height=96;bars(g.getContext('2d'),48-256*.19,48-256*.19,.19,'#ffffff');
+  nImg={key,img:c.toDataURL('image/jpeg',.88),icon:r.toDataURL('image/png'),badge:g.toDataURL('image/png')};
+  return nImg;
+}
 async function notifShow(loud){
   if(!canNotif())return;
   let reg;try{reg=await navigator.serviceWorker.ready;}catch(e){return;}
@@ -470,19 +506,19 @@ async function notifShow(loud){
   if(!w||!S.notif||Notification.permission!=='granted'){try{(await reg.getNotifications({tag:'liftlog-live'})).forEach(n=>n.close());}catch(e){}return;}
   if(loud)notifOff=false;
   if(notifOff)return;
-  const nx=nextUp(w),total=w.exercises.reduce((a,e)=>a+e.sets.length,0),done=doneSets(w),mins=Math.max(1,Math.round((Date.now()-w.startedAt)/60000));
-  const resting=rest.end>0,over=resting&&Date.now()>=rest.end;
-  let title;const lines=[];
-  if(!nx){title=w.exercises.length?'All sets done · tap Finish workout':(w.name||'Workout')+' · add your first lift';}
-  else{title=(resting?(over?'Rest over · go: ':'Resting till '+fmtTime(rest.end)+' · next: '):'Up next: ')+nx.e.name;
-    lines.push('Set '+(nx.si+1)+' of '+nx.n+' · '+nextTxt(nx));
-    const more=nx.n-nx.si-1;lines.push(more?more+' more set'+(more>1?'s':'')+' after this':nx.then?'Then: '+nx.then:'Last set of the workout');}
-  lines.push((w.name||'Workout')+' · '+done+'/'+total+' sets · '+mins+' min');
-  const actions=!nx?[]:(resting&&!over?[{action:'skip',title:'Skip rest'},{action:'add30',title:'+30 s rest'}]:[{action:'done',title:'✓ Set done'}]);
-  const opt={tag:'liftlog-live',body:lines.join('\n'),icon:'icon-192.png',badge:'icon-192.png',requireInteraction:true,silent:!loud,renotify:!!loud,timestamp:w.startedAt,actions,data:{wid:w.id}};
+  const nx=nextUp(w),resting=rest.end>0,left=rest.end-Date.now(),over=resting&&left<=0;
+  const title=nx?(nx.ei+1)+'  '+nx.e.name.toUpperCase():'All sets done · tap Finish';
+  const timer=resting&&!over?'Rest '+clk(left):over?'Rest over · go!':'⏱ '+clk(Date.now()-w.startedAt);
+  const body=(nx?'Set '+(nx.si+1)+' of '+nx.n+' · '+nextTxt(nx)+'\n':'')+timer;
+  const art=notifArt(w,nx);
+  const actions=!nx?[]:(resting&&!over?[{action:'skip',title:'Skip rest'},{action:'add30',title:'+30 s'}]:[{action:'done',title:'✓ Done'}]);
+  const opt={tag:'liftlog-live',body,icon:art.icon,badge:art.badge,image:art.img,requireInteraction:true,silent:!loud,renotify:!!loud,timestamp:w.startedAt,actions,data:{wid:w.id}};
   if(loud)opt.vibrate=[200,100,200];
-  try{await reg.showNotification(title,opt);}catch(e){try{delete opt.actions;await reg.showNotification(title,opt);}catch(e2){}}
+  try{await reg.showNotification(title,opt);}catch(e){try{delete opt.actions;delete opt.image;await reg.showNotification(title,opt);}catch(e2){}}
 }
+// live timer: the workout clock in the app every second; the bar too on Android (iPhone only updates on changes)
+setInterval(()=>{const w=active();if(!w)return;const c=$('w-clock');if(c)c.textContent=clk(Date.now()-w.startedAt);
+  if(isAndroid&&S.notif&&!notifOff&&canNotif()&&Notification.permission==='granted')notifShow();},1000);
 function notifAction(a){const w=active();
   if(a==='closed'){notifOff=true;return;}
   if(!w)return;
@@ -545,7 +581,7 @@ function renderTrain(){
     return h;
   }
   const mins=Math.max(1,Math.round((Date.now()-w.startedAt)/60000));
-  let h='<div class="live"><div class="top"><span class="pulse" aria-hidden="true"></span><input class="name" id="w-name" data-act="wname" value="'+esc(w.name)+'" aria-label="Workout name"><span class="num muted" style="white-space:nowrap">'+mins+' min</span></div>'+
+  let h='<div class="live"><div class="top"><span class="pulse" aria-hidden="true"></span><input class="name" id="w-name" data-act="wname" value="'+esc(w.name)+'" aria-label="Workout name"><span class="num muted" id="w-clock" style="white-space:nowrap">'+clk(Date.now()-w.startedAt)+'</span></div>'+
     '<div class="when"><label for="w-start">Started</label><input class="dt" type="datetime-local" id="w-start" data-act="w-start" value="'+toLocalInput(w.startedAt)+'"><span>'+doneSets(w)+' sets done</span></div>'+upNextHtml(w)+notifToggleHtml()+'</div>';
   if(!w.exercises.length&&daysList().length){
     const nx=nextDayId();
