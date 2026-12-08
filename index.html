@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Lift Log</title>
+<meta name="claude:search" content="A phone workout tracker for logging lifts by split day, with sets, weight and reps, rest timer, progressive overload targets, history and progress charts. Shows the next set up, tracks the day's progress, and can make a photo card after a workout. Dark sporty look with condensed headings; similar to a gym log or Strong-style lifting app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
 <style>
@@ -169,6 +170,12 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
 .toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 64px);left:50%;transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600}
 @media (prefers-reduced-motion:reduce){.pulse{animation:none}}
 .btn.grow2{flex:2 1 0}
+.upnext{display:flex;flex-direction:column;gap:2px;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:9px 0 0;width:100%;font-size:14px;color:var(--ink)}
+.upnext b{font-family:var(--display);font-size:17px;text-transform:uppercase;letter-spacing:.02em}
+.notif-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600;width:100%;text-align:left}
+.notif-row small{display:block;font-weight:500;color:var(--muted);font-size:11.5px}
+.notif-row b{color:var(--muted);flex:none}.notif-row[aria-pressed="true"] b{color:var(--accent)}
+.timer .clock{min-width:0}.timer .clock small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .link-danger{align-self:flex-start;border:0;background:none;color:var(--bad);font-weight:600;font-size:14px;padding:6px 0}
 @media (prefers-reduced-motion:no-preference){
   :root{--ease:cubic-bezier(.2,0,0,1)}
@@ -338,7 +345,7 @@ function suggestion(ex,dayId,wid){
 }
 
 /* ---------- persistence: local first, db when signed in ---------- */
-function touch(w){w.updatedAt=Date.now();saveLocal();queueWrite(w.id);}
+function touch(w){w.updatedAt=Date.now();saveLocal();queueWrite(w.id);notifSync();}
 function queueWrite(id){
   if(!coll)return; dirty.add(id); clearTimeout(timers[id]);
   timers[id]=setTimeout(()=>flush(id),600);
@@ -439,16 +446,64 @@ function finishWorkout(){
 function discard(){const w=active();if(!w)return;S.workouts=S.workouts.filter(x=>x!==w);saveLocal();queueWrite(w.id);stopRest();releaseWake();render();}
 function deleteWorkout(id){S.workouts=S.workouts.filter(x=>x.id!==id);saveLocal();queueWrite(id);openHist=null;render();toast('Workout deleted');}
 
+/* ---------- up next + lock-screen bar (phone notification) ---------- */
+function nextUp(w){
+  for(let ei=0;ei<w.exercises.length;ei++){const e=w.exercises[ei],si=e.sets.findIndex(x=>!x.done);if(si<0)continue;
+    const st=e.sets[si],sg=suggestion(e,w.splitId,w.id),p=planFor(w.splitId,e.name),R=p&&rng(p.r);
+    const wt=st.w!==''?st.w:(sg&&sg.w!==''?sg.w:''), rp=st.r!==''?st.r:(sg&&sg.r!==''?sg.r:(p&&p.r==='F'?'F':(R?R.lo:'')));
+    let then=null;for(let j=ei+1;j<w.exercises.length;j++){if(w.exercises[j].sets.some(x=>!x.done)){then=w.exercises[j].name;break;}}
+    return {ei,si,e,s:st,n:e.sets.length,wt,rp,then};}
+  return null;}
+function nextTxt(nx){const a=nx.wt!==''&&nx.wt!=null?fmtW(+nx.wt)+' '+S.unit:'',b=nx.rp==='F'?'to failure':nx.rp!==''&&nx.rp!=null?nx.rp+' reps':'';return [a,b].filter(Boolean).join(' × ')||'log weight & reps';}
+function upNextHtml(w){const nx=nextUp(w);
+  if(!nx)return w.exercises.length?'<div class="upnext"><span class="label">Up next</span><span>All sets done. Tap Finish workout.</span></div>':'';
+  return '<button class="upnext" data-act="go-next" data-ei="'+nx.ei+'" data-si="'+nx.si+'"><span class="label">Up next</span><span><b>'+esc(nx.e.name)+'</b> · set '+(nx.si+1)+'/'+nx.n+' · <span class="num">'+esc(nextTxt(nx))+'</span></span></button>';}
+let notifT=null,notifOff=false;
+const canNotif=()=>{try{return 'Notification' in window&&'serviceWorker' in navigator&&!!navigator.serviceWorker.controller;}catch(e){return false;}};
+function notifToggleHtml(){if(!canNotif())return '';const on=!!S.notif&&Notification.permission==='granted';
+  return '<button class="notif-row" data-act="notif-toggle" aria-pressed="'+on+'"><span>Workout bar in notifications<small>See the next set and tick it off without opening the app</small></span><b>'+(on?'On':'Off')+'</b></button>';}
+function notifSync(loud){clearTimeout(notifT);notifT=setTimeout(()=>notifShow(loud),loud?0:300);}
+async function notifShow(loud){
+  if(!canNotif())return;
+  let reg;try{reg=await navigator.serviceWorker.ready;}catch(e){return;}
+  const w=active();
+  if(!w||!S.notif||Notification.permission!=='granted'){try{(await reg.getNotifications({tag:'liftlog-live'})).forEach(n=>n.close());}catch(e){}return;}
+  if(loud)notifOff=false;
+  if(notifOff)return;
+  const nx=nextUp(w),total=w.exercises.reduce((a,e)=>a+e.sets.length,0),done=doneSets(w),mins=Math.max(1,Math.round((Date.now()-w.startedAt)/60000));
+  const resting=rest.end>0,over=resting&&Date.now()>=rest.end;
+  let title;const lines=[];
+  if(!nx){title=w.exercises.length?'All sets done · tap Finish workout':(w.name||'Workout')+' · add your first lift';}
+  else{title=(resting?(over?'Rest over · go: ':'Resting till '+fmtTime(rest.end)+' · next: '):'Up next: ')+nx.e.name;
+    lines.push('Set '+(nx.si+1)+' of '+nx.n+' · '+nextTxt(nx));
+    const more=nx.n-nx.si-1;lines.push(more?more+' more set'+(more>1?'s':'')+' after this':nx.then?'Then: '+nx.then:'Last set of the workout');}
+  lines.push((w.name||'Workout')+' · '+done+'/'+total+' sets · '+mins+' min');
+  const actions=!nx?[]:(resting&&!over?[{action:'skip',title:'Skip rest'},{action:'add30',title:'+30 s rest'}]:[{action:'done',title:'✓ Set done'}]);
+  const opt={tag:'liftlog-live',body:lines.join('\n'),icon:'icon-192.png',badge:'icon-192.png',requireInteraction:true,silent:!loud,renotify:!!loud,timestamp:w.startedAt,actions,data:{wid:w.id}};
+  if(loud)opt.vibrate=[200,100,200];
+  try{await reg.showNotification(title,opt);}catch(e){try{delete opt.actions;await reg.showNotification(title,opt);}catch(e2){}}
+}
+function notifAction(a){const w=active();
+  if(a==='closed'){notifOff=true;return;}
+  if(!w)return;
+  if(a==='done'){const nx=nextUp(w);if(!nx)return;const st=nx.s;
+    if(st.w===''&&nx.wt!==''&&nx.wt!=null)st.w=String(nx.wt);if(st.r===''&&nx.rp!==''&&nx.rp!=null&&nx.rp!=='F')st.r=String(nx.rp);
+    st.done=true;notifOff=false;touch(w);startRest();render();}
+  else if(a==='skip'){stopRest();render();}
+  else if(a==='add30'){if(rest.end){rest.end+=30000;rest.beeped=false;tickRest();notifSync();}}
+}
+
 /* ---------- rest timer ---------- */
 function startRest(){rest.total=S.rest;rest.end=Date.now()+S.rest*1000;rest.beeped=false;tickRest();}
-function stopRest(){rest.end=0;clearTimeout(rest.id);$('timer-slot').innerHTML='';}
+function stopRest(){rest.end=0;clearTimeout(rest.id);$('timer-slot').innerHTML='';notifSync();}
 function tickRest(){
   clearTimeout(rest.id); if(!rest.end)return;
   const left=Math.round((rest.end-Date.now())/1000), over=left<=0;
-  if(over&&!rest.beeped){rest.beeped=true;beep();}
+  if(over&&!rest.beeped){rest.beeped=true;beep();notifSync(true);}
   if(left<-30){stopRest();return;}
+  const aw=active(),anx=aw&&nextUp(aw),nxs=anx?anx.e.name+' '+nextTxt(anx):'';
   const t=Math.abs(left), txt=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
-  const isNew=!$('timer-slot').querySelector('.timer');$('timer-slot').innerHTML='<div class="timer'+(over?' over':'')+(isNew?' enter':'')+'" role="timer"><div class="clock num"><small>'+(over?'Rest over · next set':'Rest')+'</small>'+(over?'+':'')+txt+'</div>'+
+  const isNew=!$('timer-slot').querySelector('.timer');$('timer-slot').innerHTML='<div class="timer'+(over?' over':'')+(isNew?' enter':'')+'" role="timer"><div class="clock num"><small>'+(over?'Rest over':'Rest')+(nxs?' · next: '+esc(nxs):'')+'</small>'+(over?'+':'')+txt+'</div>'+
     '<button data-act="rest-adj" data-v="-15">−15</button><button data-act="rest-adj" data-v="15">+15</button><button data-act="rest-stop">Skip</button></div>';
   rest.id=setTimeout(tickRest,250);
 }
@@ -491,7 +546,7 @@ function renderTrain(){
   }
   const mins=Math.max(1,Math.round((Date.now()-w.startedAt)/60000));
   let h='<div class="live"><div class="top"><span class="pulse" aria-hidden="true"></span><input class="name" id="w-name" data-act="wname" value="'+esc(w.name)+'" aria-label="Workout name"><span class="num muted" style="white-space:nowrap">'+mins+' min</span></div>'+
-    '<div class="when"><label for="w-start">Started</label><input class="dt" type="datetime-local" id="w-start" data-act="w-start" value="'+toLocalInput(w.startedAt)+'"><span>'+doneSets(w)+' sets done</span></div></div>';
+    '<div class="when"><label for="w-start">Started</label><input class="dt" type="datetime-local" id="w-start" data-act="w-start" value="'+toLocalInput(w.startedAt)+'"><span>'+doneSets(w)+' sets done</span></div>'+upNextHtml(w)+notifToggleHtml()+'</div>';
   if(!w.exercises.length&&daysList().length){
     const nx=nextDayId();
     h+='<h2>Load a day from your split</h2><div class="days">'+daysList().map((d,i)=>'<button class="day'+(d.id===nx?' next':'')+'" data-act="load-day" data-v="'+i+'"><span class="t"><strong>'+esc(d.name||'Untitled day')+'</strong>'+(d.id===nx?'<span class="badge">Next up</span>':'')+'</span><small>'+d.ex.length+' lifts · '+d.ex.slice(0,5).map(e=>esc(e.name)).join(', ')+(d.ex.length>5?' …':'')+'</small></button>').join('')+'</div>'+
@@ -799,7 +854,7 @@ function render(){
   $('view').innerHTML=(tab==='edit'?renderEdit():tab==='train'?renderTrain():tab==='history'?renderHistory():renderProgress())+'<div class="sync" id="sync">'+syncText()+'</div>';
   ['train','history','progress'].forEach(t=>{const b=$('t-'+t);if(t===tab||(t==='train'&&tab==='edit'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   if(lastScreen!==null&&lastScreen!==screen&&!calm()){const v=$('view');v.classList.remove('go-fade');void v.offsetWidth;v.classList.add('go-fade');}
-  lastScreen=screen;justSet=null;justEx=null;
+  lastScreen=screen;justSet=null;justEx=null;notifSync();
   $('u-lb').setAttribute('aria-pressed',S.unit==='lb');$('u-kg').setAttribute('aria-pressed',S.unit==='kg');
   const form=$('add-ex-form');
   if(form)form.addEventListener('submit',ev=>{ev.preventDefault();const v=$('ex-input').value.trim();if(!v)return;const w=active();
@@ -886,6 +941,12 @@ document.addEventListener('click',ev=>{
     case 'rest-adj':rest.end+= +v*1000;if(rest.end-Date.now()>0)rest.beeped=false;tickRest();break;
     case 'rest-stop':stopRest();break;
     case 'finish':finishWorkout();break;
+    case 'go-next':{const inp=$('w'+el.dataset.ei+'_'+el.dataset.si);if(inp)inp.scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'});break;}
+    case 'notif-toggle':(async()=>{
+      if(S.notif&&Notification.permission==='granted'){S.notif=false;saveLocal();render();toast('Workout bar off');return;}
+      let p=Notification.permission;if(p==='default'){try{p=await Notification.requestPermission();}catch(e){}}
+      if(p!=='granted'){toast('Notifications are blocked. Allow them for Lift Log in your phone settings.');return;}
+      S.notif=true;notifOff=false;saveLocal();render();toast('Workout bar on');})();break;
     case 'discard':confirmSheet('Discard this workout?','Everything logged in this session is removed. This can’t be undone.','Discard',()=>discard());break;
     case 'hist':openHist=openHist===v?null:v;render();break;
     case 'hist-del':confirmSheet('Delete this workout?','It is removed from your history and progress charts. This can’t be undone.','Delete',()=>deleteWorkout(v));break;
@@ -957,6 +1018,8 @@ setInterval(()=>{if(tab==='train'&&active()){const a=document.activeElement;if(!
 loadLocal();
 applyTheme();
 render();
+try{if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data;if(d&&d.type==='ll-notif')notifAction(d.action);});}catch(e){}
+try{const na=new URLSearchParams(location.search).get('na');if(na){history.replaceState(null,'',location.pathname);setTimeout(()=>notifAction(na),0);}}catch(e){}
 if(active())requestWake();
 if('serviceWorker' in navigator){
   // a new version took over while the app was open: reload into it, unless a workout is in progress

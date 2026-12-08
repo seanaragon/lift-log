@@ -1,8 +1,22 @@
 // Lift Log offline worker. Only app files are cached here; workouts live in the page's own storage and are never touched.
-const CACHE='liftlog-v10';
+const CACHE='liftlog-v11';
 const CORE=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
+// workout bar (notification) buttons: pass them to the open app, or open it
+self.addEventListener('notificationclick',e=>{
+  const a=e.action||'open';
+  e.waitUntil((async()=>{
+    const cs=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const c=cs[0];
+    if(a==='open'){if(c&&c.focus)return c.focus();return self.clients.openWindow('./');}
+    if(c){c.postMessage({type:'ll-notif',action:a});return;}
+    return self.clients.openWindow('./?na='+a);
+  })());
+});
+self.addEventListener('notificationclose',e=>{
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>cs.forEach(c=>c.postMessage({type:'ll-notif',action:'closed'}))));
+});
 self.addEventListener('fetch',e=>{
   const req=e.request; if(req.method!=='GET')return;
   // opening the app: get the newest version when online (4 s limit), otherwise the saved copy
