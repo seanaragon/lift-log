@@ -548,15 +548,8 @@ function tickRest(){
   rest.id=setTimeout(tickRest,250);
 }
 let actx=null;
-// rest-over chime: three soft rising notes (like a small bell), plus a short buzz on phones that support it
-function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();
-  const t0=actx.currentTime+.02,out=actx.createGain();out.gain.value=.9;out.connect(actx.destination);
-  [[1046.5,0],[1318.5,.13],[1568,.26]].forEach(([f,d])=>{
-    [[f,.22,'sine'],[f*2,.05,'sine'],[f*3.01,.02,'triangle']].forEach(([hz,v,type])=>{
-      const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=hz;
-      g.gain.setValueAtTime(.0001,t0+d);g.gain.exponentialRampToValueAtTime(v,t0+d+.012);g.gain.exponentialRampToValueAtTime(.0001,t0+d+.9);
-      o.connect(g).connect(out);o.start(t0+d);o.stop(t0+d+.95);});});
-  }catch(e){}
+// rest-over sound: the original double beep (Sean prefers it), plus a short buzz on phones that support it
+function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();[0,0.22].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.0001,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(.3,actx.currentTime+d+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+d+.18);o.connect(g).connect(actx.destination);o.start(actx.currentTime+d);o.stop(actx.currentTime+d+.2);});}catch(e){}
   try{navigator.vibrate&&navigator.vibrate([120,60,120]);}catch(e){}}
 // phones only allow sound after a tap: wake the audio on the first touch so the chime can play later
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,function un(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();
