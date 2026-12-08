@@ -193,6 +193,8 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
   @keyframes sheetDown{to{opacity:.001;transform:translateY(12px)}}
   .hist-detail,.card-img{animation:goFade .2s var(--ease)}
   section.card.just{animation:goFade .24s var(--ease)}
+  section.card.flash{animation:flash 1.4s var(--ease)}
+  @keyframes flash{0%,35%{box-shadow:0 0 0 2px var(--accent)}100%{box-shadow:0 0 0 2px transparent}}
   tr.just .check{animation:pop .3s var(--ease)}
   @keyframes pop{45%{transform:scale(1.14)}}
   .timer.enter{animation:rise .22s var(--ease)}
@@ -522,6 +524,9 @@ setInterval(()=>{const w=active();if(!w)return;const c=$('w-clock');if(c)c.textC
 function notifAction(a){const w=active();
   if(a==='closed'){notifOff=true;return;}
   if(!w)return;
+  if(a==='goto'){if(tab!=='train'){tab='train';render();}closeSheet();const nx=nextUp(w);if(!nx)return;
+    requestAnimationFrame(()=>{const inp=$('w'+nx.ei+'_'+nx.si),sec=inp&&inp.closest('section');if(!inp)return;
+      inp.scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'});if(sec&&!calm()){sec.classList.remove('flash');void sec.offsetWidth;sec.classList.add('flash');}});return;}
   if(a==='done'){const nx=nextUp(w);if(!nx)return;const st=nx.s;
     if(st.w===''&&nx.wt!==''&&nx.wt!=null)st.w=String(nx.wt);if(st.r===''&&nx.rp!==''&&nx.rp!=null&&nx.rp!=='F')st.r=String(nx.rp);
     st.done=true;notifOff=false;touch(w);startRest();render();}

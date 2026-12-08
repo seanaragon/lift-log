@@ -1,5 +1,5 @@
 // Lift Log offline worker. Only app files are cached here; workouts live in the page's own storage and are never touched.
-const CACHE='liftlog-v12';
+const CACHE='liftlog-v13';
 const CORE=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
@@ -9,7 +9,7 @@ self.addEventListener('notificationclick',e=>{
   e.waitUntil((async()=>{
     const cs=await self.clients.matchAll({type:'window',includeUncontrolled:true});
     const c=cs[0];
-    if(a==='open'){if(c&&c.focus)return c.focus();return self.clients.openWindow('./');}
+    if(a==='open'){if(c){c.postMessage({type:'ll-notif',action:'goto'});if(c.focus)return c.focus();return;}return self.clients.openWindow('./?na=goto');}
     if(c){c.postMessage({type:'ll-notif',action:a});return;}
     return self.clients.openWindow('./?na='+a);
   })());
