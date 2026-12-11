@@ -794,9 +794,10 @@ function durTxt(ms){const m=Math.max(1,Math.round(ms/60000)),h=Math.floor(m/60);
 function prCount(w){return w.exercises.filter(e=>{const best=bestOf(e.sets.filter(s=>s.done));const before=bestE1(e.name,w.startedAt);return before>0&&best>before+0.01;}).length;}
 function photoSheet(wid){
   const w=S.workouts.find(x=>x.id===wid);if(!w)return;
-  card={wid,file:null,fmt:card.fmt||'post',url:null,blob:null};
+  card={wid,file:null,fmt:card.fmt||'post',url:null,blob:null,mode:null};
   sheet('<h2>Workout card</h2><p class="muted" style="margin:0">Take a photo and Lift Log adds your split day, time trained, date and logo on top.</p>'+
     '<div class="row"><label class="btn ghost grow" for="ph-lib-in">Choose photo</label><button class="btn ghost grow" data-act="ph-none">No photo</button></div>'+
+    (musScore([w]).sc&&Object.keys(musScore([w]).sc).length?'<button class="btn ghost block" data-act="ph-mus">Muscles hit card <span class="muted" style="font-weight:500">· no photo</span></button>':'')+
     '<input type="file" accept="image/*" capture="environment" id="ph-cam-in" class="vh-input"><input type="file" accept="image/*" id="ph-lib-in" class="vh-input">'+
     (S.photoPrompt===false?'<button class="btn ghost small" data-act="ph-ask" style="align-self:flex-start">Ask me after every workout</button>'
       :'<button class="btn small" data-act="ph-never" style="align-self:flex-start;background:none;color:var(--muted);padding-left:0">Don’t ask after workouts</button>')+
@@ -804,7 +805,13 @@ function photoSheet(wid){
 }
 function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),i=new Image();
   i.onload=()=>{res(i);setTimeout(()=>URL.revokeObjectURL(u),2000);};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('image'));};i.src=u;});}
-async function drawCard(w,file,fmt){
+// muscle map as a picture for the card (CSS variables swapped for real colors)
+function musImg(list,sc,max,cols,wd){
+  let svg=bodySvg(list,sc,max,1).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="'+wd+'" height="'+Math.round(wd*385/200)+'" ');
+  Object.entries(cols).forEach(([k,v])=>{svg=svg.split('var(--'+k+')').join(v);});
+  return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);});
+}
+async function drawCard(w,file,fmt,mode){
   const W=1080,H=fmt==='story'?1920:1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   // theme colors: accent always; without a photo the card uses the theme's background + text color
   const cs=getComputedStyle(document.documentElement), tok=(n,d)=>cs.getPropertyValue(n).trim()||d;
@@ -837,20 +844,34 @@ async function drawCard(w,file,fmt){
   x.fillStyle=accent;x.fillText(dur,M,yStat);x.fillStyle=ink;x.fillText(rest,M+x.measureText(dur).width,yStat);
   const day=(w.name||'Workout').toUpperCase(),ds=fit(day,'800',96,W-2*M,D),yDay=yStat-38-20;x.fillStyle=ink;x.fillText(day,M,yDay);
   x.shadowBlur=0;x.shadowOffsetY=0;x.fillStyle=accent;x.fillRect(M,yDay-ds*.72-30,90,9);
+  if(mode==='mus'&&!file){
+    const {sc}=musScore([w]),max=Math.max(0,...Object.values(sc));
+    const B0=rgb(bg),I0=rgb(ink),lightBg=(B0[0]*.2126+B0[1]*.7152+B0[2]*.0722)>140,mix=p=>'rgb('+B0.map((b,i)=>Math.round(b+(I0[i]-b)*p)).join(',')+')';
+    const cols={accent,ink,mfig:mix(lightBg?.21:.10),mus0:mix(lightBg?.38:.22)};
+    const barY=yDay-ds*.72-30,listY=barY-64,areaTop=top+cap+60,areaBot=listY-104;
+    let fh=areaBot-areaTop,fw=fh*200/385;const maxW=(W-2*M-40)/2;if(fw>maxW){fw=maxW;fh=fw*385/200;}
+    const gap=40,x0=(W-(2*fw+gap))/2,y0=areaTop+(areaBot-areaTop-fh)/2;
+    try{const [fi,bi]=await Promise.all([musImg(FRONT,sc,max,cols,Math.round(fw*2)),musImg(BACK,sc,max,cols,Math.round(fw*2))]);
+      x.drawImage(fi,x0,y0,fw,fh);x.drawImage(bi,x0+fw+gap,y0,fw,fh);}catch(e){}
+    x.textAlign='center';x.font='600 22px '+B;x.fillStyle=ink;x.globalAlpha=.55;
+    x.fillText('FRONT',x0+fw/2,y0+fh+40);x.fillText('BACK',x0+fw+gap+fw/2,y0+fh+40);x.globalAlpha=1;
+    const top5=Object.keys(sc).sort((a,b)=>sc[b]-sc[a]).slice(0,5).map(k=>MUS[k].toUpperCase()).join('  ·  ');
+    x.textAlign='left';fit(top5,'600',30,W-2*M,B);x.fillStyle=accent;x.fillText(top5,M,listY);
+  }
   return c;
 }
 async function showCard(){
   const w=S.workouts.find(x=>x.id===card.wid);if(!w)return;
   sheet('<h2>Workout card</h2><p class="muted" style="margin:0">Making your card…</p>');
   try{
-    const c=await drawCard(w,card.file,card.fmt);
+    const c=await drawCard(w,card.file,card.fmt,card.mode);
     const blob=await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/jpeg',.9));
     if(card.url)URL.revokeObjectURL(card.url);card.blob=blob;card.url=URL.createObjectURL(blob);
     let canShare=false;try{canShare=!!(navigator.canShare&&navigator.canShare({files:[new File([blob],'card.jpg',{type:'image/jpeg'})]}));}catch(e){}
     sheet('<h2>Workout card</h2><img class="card-img" src="'+card.url+'" alt="Workout card for '+esc(w.name)+'">'+
       '<div class="seg" role="group" aria-label="Card size" style="align-self:center"><button data-act="ph-fmt" data-v="post" aria-pressed="'+(card.fmt==='post')+'">Post 4:5</button><button data-act="ph-fmt" data-v="story" aria-pressed="'+(card.fmt==='story')+'">Story 9:16</button></div>'+
       '<p class="muted" style="margin:0;font-size:12.5px;text-align:center">Or press and hold the picture to save it.</p>'+
-      '<div class="row"><button class="btn ghost grow" data-act="ph-retake">Different photo</button>'+(canShare?'<button class="btn ghost grow" data-act="ph-save">Save to phone</button>':'')+'</div>'+
+      '<div class="row"><button class="btn ghost grow" data-act="ph-retake">'+(card.mode==='mus'?'Use a photo':'Different photo')+'</button>'+(canShare?'<button class="btn ghost grow" data-act="ph-save">Save to phone</button>':'')+'</div>'+
       '<div class="row"><button class="btn ghost grow" data-act="sheet-close-btn">Done</button>'+(canShare?'<button class="btn primary grow2" data-act="ph-share">Share</button>':'<button class="btn primary grow2" data-act="ph-save">Save to phone</button>')+'</div>');
   }catch(e){sheet('<h2>Workout card</h2><p class="muted" style="margin:0">That photo couldn’t be opened. Try another one.</p><div class="row"><button class="btn ghost grow" data-act="sheet-close-btn">Close</button><button class="btn primary grow2" data-act="ph-retake">Choose again</button></div>');}
 }
@@ -1087,7 +1108,8 @@ document.addEventListener('click',ev=>{
     case 'import-file':{const i=$('restore-input');i&&i.click();break;}
     case 'theme':themeSheet();break;
     case 'ph-open':photoSheet(v);break;
-    case 'ph-none':card.file=null;showCard();break;
+    case 'ph-none':card.file=null;card.mode=null;showCard();break;
+    case 'ph-mus':card.file=null;card.mode='mus';showCard();break;
     case 'ph-fmt':card.fmt=v;showCard();break;
     case 'ph-share':shareCard();break;
     case 'ph-save':saveCard();break;
