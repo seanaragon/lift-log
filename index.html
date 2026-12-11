@@ -223,6 +223,29 @@ nav.tabs button svg{width:21px;height:21px}
   .go-fade>*{animation:goFade .28s var(--ease) both}
   .go-fade>*:nth-child(2){animation-delay:.03s}.go-fade>*:nth-child(3){animation-delay:.06s}.go-fade>*:nth-child(4){animation-delay:.09s}.go-fade>*:nth-child(n+5){animation-delay:.12s}
 }
+
+/* muscle map */
+.mus-card{--body:color-mix(in srgb,var(--ink) 10%,var(--surface));--mus0:color-mix(in srgb,var(--ink) 22%,var(--surface));background:radial-gradient(120% 80% at 50% 0%,var(--accent-soft),transparent 60%),var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 14px 16px;display:flex;flex-direction:column;gap:12px}
+.mus-figs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mus-figs figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.mus-figs figcaption{font-size:10.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+svg.body{width:100%;max-width:190px;height:auto;display:block;overflow:visible}
+.mus-note{margin:0;font-size:13px;text-align:center}
+.mus-pick{font-size:14px;background:var(--bg);border-radius:12px;padding:9px 12px}
+.mus-bars{display:flex;flex-direction:column;gap:6px}
+.mus-bar{display:grid;grid-template-columns:92px 1fr 34px;align-items:center;gap:10px;border:0;background:none;padding:2px 0;text-align:left;font-size:13px;color:var(--ink)}
+.mus-bar i{display:block;height:8px;border-radius:99px;background:var(--sunk);position:relative;overflow:hidden}
+.mus-bar i::after{content:"";position:absolute;inset:0;width:var(--w);border-radius:inherit;background:var(--accent)}
+.mus-bar b{text-align:right;font-size:12px;color:var(--muted)}
+.mus-bar[aria-pressed="true"] span{color:var(--accent);font-weight:700}
+.mus-miss{display:flex;flex-direction:column;gap:6px}
+.mus-miss div{display:flex;flex-wrap:wrap;gap:6px}
+.mus-miss div span{font-size:12px;border:1px dashed var(--line);border-radius:999px;padding:3px 9px;color:var(--muted)}
+.mus-mini{--body:color-mix(in srgb,var(--ink) 10%,var(--bg));--mus0:color-mix(in srgb,var(--ink) 22%,var(--bg));display:flex;align-items:center;gap:6px;background:var(--bg);border-radius:12px;padding:8px 10px}
+.mus-mini svg.body{width:52px}
+.mus-mini>div{display:flex;flex-direction:column;gap:2px;font-size:13px;margin-left:6px;min-width:0}
+@media (prefers-reduced-motion:no-preference){.mus-bar i::after{animation:growBar .6s var(--ease) both;transform-origin:left}@keyframes growBar{from{transform:scaleX(0)}}
+  svg.body g[data-act]{transition:fill-opacity .3s var(--ease)}}
 </style>
 
 </head>
@@ -862,7 +885,7 @@ function renderHistory(){
           '<span class="sets-txt num">'+r.e.sets.map(setTxt).join('   ')+(r.e.note?' · '+esc(r.e.note):'')+'</span></div>').join('')+
         '<div class="when" style="margin-top:6px"><label for="hs-'+w.id+'">Start</label><input class="dt" type="datetime-local" id="hs-'+w.id+'" data-act="h-start" data-v="'+w.id+'" value="'+toLocalInput(w.startedAt)+'"></div>'+
         '<div class="when"><label for="he-'+w.id+'">End</label><input class="dt" type="datetime-local" id="he-'+w.id+'" data-act="h-end" data-v="'+w.id+'" value="'+toLocalInput(w.finishedAt)+'"></div>'+
-        '<p class="muted" style="margin:0;font-size:12px">▲ / ▼ is the change in estimated 1RM against the last time you did that lift.</p>'+
+        miniMuscles(w)+'<p class="muted" style="margin:0;font-size:12px">▲ / ▼ is the change in estimated 1RM against the last time you did that lift.</p>'+
         '<button class="link-danger" data-act="hist-del" data-v="'+w.id+'">Delete this workout</button><button class="btn primary block" data-act="ph-open" data-v="'+w.id+'">Photo card</button></div>';
     }
     h+='</div>';
@@ -870,7 +893,93 @@ function renderHistory(){
   return h;
 }
 
-function renderProgress(){
+/* ---------- muscle map: which muscles each lift trains, drawn as a glowing front/back body ---------- */
+const MUS={chest:'Chest',frontdelt:'Front delts',sidedelt:'Side delts',reardelt:'Rear delts',traps:'Traps',upperback:'Upper back',lats:'Lats',lowerback:'Lower back',
+  biceps:'Biceps',triceps:'Triceps',forearms:'Forearms',abs:'Abs',obliques:'Obliques',glutes:'Glutes',quads:'Quads',hamstrings:'Hamstrings',adductors:'Adductors',calves:'Calves'};
+// [pattern, main muscles, helper muscles]; first match wins
+const MUS_RULES=[
+  [/pullover/i,['chest','lats'],['triceps']],
+  [/tricep|push ?down|skull|french press/i,['triceps'],[]],
+  [/\bdips?\b|close.?grip bench/i,['triceps','chest'],['frontdelt']],
+  [/leg ext/i,['quads'],[]],
+  [/hamstring|leg curl|nordic/i,['hamstrings'],['calves']],
+  [/pec deck|fly|flye|crossover/i,['chest'],['frontdelt']],
+  [/chest|bench|push.?up/i,['chest'],['frontdelt','triceps']],
+  [/lateral|side raise|upright row/i,['sidedelt'],['traps']],
+  [/rear delt|reverse fly|face pull/i,['reardelt'],['upperback']],
+  [/shoulder press|overhead press|\bohp\b|military|arnold/i,['frontdelt','sidedelt'],['triceps']],
+  [/front raise/i,['frontdelt'],[]],
+  [/shrug|kelso/i,['traps','upperback'],[]],
+  [/hammer/i,['forearms','biceps'],[]],
+  [/curl/i,['biceps'],['forearms']],
+  [/wrist|forearm|farmer/i,['forearms'],[]],
+  [/pulldown|pull-?up|chin-?up|lat /i,['lats'],['biceps','upperback']],
+  [/row/i,['upperback','lats'],['biceps','reardelt']],
+  [/sldl|rdl|romanian|stiff|good morning/i,['hamstrings','lowerback'],['glutes']],
+  [/deadlift/i,['lowerback','glutes','hamstrings'],['traps','forearms']],
+  [/back ext|hyperext/i,['lowerback'],['glutes']],
+  [/adduct/i,['adductors'],[]],
+  [/hip thrust|glute|bridge|abduct|kickback/i,['glutes'],['hamstrings']],
+  [/squat|leg press|lunge|step.?up|hack/i,['quads','glutes'],['adductors','hamstrings']],
+  [/calf|calves/i,['calves'],[]],
+  [/oblique|twist|woodchop|side bend/i,['obliques'],['abs']],
+  [/\babs?\b|crunch|plank|sit-?up|leg raise|ab wheel|hollow|core/i,['abs'],['obliques']]
+];
+function musFor(name){for(const [re,a,b] of MUS_RULES)if(re.test(name))return {main:a,help:b};return null;}
+function musScore(ws){const sc={},ex={};
+  ws.forEach(w=>w.exercises.forEach(e=>{const n=e.sets.filter(s=>s.done!==false).length;if(!n)return;const m=musFor(e.name);if(!m)return;
+    const add=(k,v)=>{sc[k]=(sc[k]||0)+v;(ex[k]=ex[k]||{})[e.name]=(ex[k][e.name]||0)+n;};
+    m.main.forEach(k=>add(k,n));m.help.forEach(k=>add(k,n/2));}));
+  return {sc,ex};}
+let musRange='7',musSel=null,musN=0;
+// body drawings (200 x 385 each); shapes on the right side are mirrored to the left
+const E=(cx,cy,rx,ry,r)=>'<ellipse cx="'+cx+'" cy="'+cy+'" rx="'+rx+'" ry="'+ry+'"'+(r?' transform="rotate('+r+' '+cx+' '+cy+')"':'')+'/>';
+const P=d=>'<path d="'+d+'"/>';
+const BODY_BASE=E(100,32,18,20)+'<rect x="92" y="48" width="16" height="16" rx="5"/>'+P('M76 70 Q100 60 124 70 L131 80 L128 112 Q124 150 122 182 Q112 198 100 198 Q88 198 78 182 Q76 150 72 112 L69 80 Z');
+const BODY_SIDE='<g stroke-linecap="round" fill="none" stroke="currentColor"><path d="M131 88 L142 138" stroke-width="19"/><path d="M142 140 L150 188" stroke-width="14"/><path d="M114 196 L116 270" stroke-width="30"/><path d="M116 272 L118 364" stroke-width="17"/></g>'+E(152,198,7,10)+E(118,372,11,6);
+const BODY_HIP=P('M76 176 Q100 186 124 176 L131 204 Q100 214 69 204 Z');
+const FRONT=[['traps','M104 58 L123 70 L108 71 Z',1],['frontdelt',E(129,84,12,13),1],['sidedelt',E(138,89,6,12),1],['chest','M102 76 Q118 71 128 80 Q132 98 124 108 Q112 114 102 108 Z',1],
+  ['biceps',E(139,121,8,18,-8),1],['forearms',E(147,163,7,20,-10),1],['abs','<rect x="90" y="114" width="20" height="64" rx="7"/>',0],['obliques','M112 114 L126 112 Q128 148 120 178 L112 178 Z',1],
+  ['quads','M103 190 Q122 184 130 198 Q133 236 122 266 L108 266 Q101 232 103 190 Z',1],['adductors','M100 194 L103 193 Q106 222 104 244 Q101 234 100 228 Z',1],['calves',E(118,313,8,30),1]];
+const BACK=[['upperback','M102 80 L120 78 Q128 90 122 104 L102 112 Z',1],['traps','M100 54 L124 72 L112 82 L100 116 L88 82 L76 72 Z',0],['reardelt',E(129,84,12,13),1],['sidedelt',E(138,89,6,12),1],
+  ['lats','M103 112 L124 99 Q134 122 124 150 Q112 160 103 158 Z',1],['lowerback','<rect x="90" y="152" width="20" height="32" rx="8"/>',0],['triceps',E(140,119,8,19,-8),1],['forearms',E(147,163,7,20,-10),1],
+  ['glutes',E(113,203,13,16),1],['hamstrings','M103 222 Q122 216 128 230 Q130 252 120 268 L108 268 Q101 250 103 222 Z',1],['calves',E(118,307,10,27),1]];
+function bodySvg(list,sc,max,small){
+  const id='mg'+(++musN);let base='',glow='',mus='';
+  const shape=s=>s.startsWith('<')?s:P(s);
+  list.forEach(([k,s,mir])=>{const v=sc[k]||0,t=max?v/max:0,sh=shape(s),both=sh+(mir?'<g transform="translate(200 0) scale(-1 1)">'+sh+'</g>':'');
+    const sel=musSel===k&&!small;
+    mus+='<g'+(small?'':' data-act="mus" data-v="'+k+'" style="cursor:pointer"')+' fill="'+(v?'var(--accent)':'var(--mus0)')+'" fill-opacity="'+(v?(0.3+0.7*t).toFixed(2):'1')+'" stroke="'+(sel?'var(--ink)':'var(--body)')+'" stroke-width="'+(sel?2.4:1.4)+'"><title>'+MUS[k]+'</title>'+both+'</g>';
+    if(v&&t>0.35)glow+='<g fill="var(--accent)" opacity="'+(0.25+0.45*t).toFixed(2)+'">'+both+'</g>';});
+  base='<g fill="var(--body)" style="color:var(--body)">'+BODY_BASE+BODY_HIP+BODY_SIDE+'<g transform="translate(200 0) scale(-1 1)">'+BODY_SIDE+'</g></g>';
+  return '<svg viewBox="0 0 200 385" class="body'+(small?' sm':'')+'" role="img" aria-label="Muscle map"><defs><filter id="'+id+'" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter></defs>'+
+    base+'<g filter="url(#'+id+')">'+glow+'</g>'+mus+'</svg>';
+}
+function musWorkouts(){const now=Date.now(),f=finished(),a=active();
+  if(musRange==='last')return f.slice(0,1);
+  const days=+musRange,ws=f.filter(w=>w.startedAt>=now-days*864e5);if(a&&doneSets(a))ws.unshift({exercises:a.exercises.map(e=>({name:e.name,sets:e.sets.filter(s=>s.done)}))});return ws;}
+function renderMuscles(){
+  const ws=musWorkouts(),{sc,ex}=musScore(ws),keys=Object.keys(MUS),max=Math.max(0,...Object.values(sc));
+  const hit=keys.filter(k=>sc[k]).sort((a,b)=>sc[b]-sc[a]),miss=keys.filter(k=>!sc[k]);
+  let h='<h2>Muscles hit</h2><div class="seg" role="group" aria-label="Time range" style="align-self:flex-start;margin-top:-8px">'+[['7','7 days'],['30','30 days'],['last','Last workout']].map(([v,l])=>'<button data-act="mus-range" data-v="'+v+'" aria-pressed="'+(musRange===v)+'">'+l+'</button>').join('')+'</div>';
+  h+='<div class="mus-card"><div class="mus-figs"><figure>'+bodySvg(FRONT,sc,max)+'<figcaption>Front</figcaption></figure><figure>'+bodySvg(BACK,sc,max)+'<figcaption>Back</figcaption></figure></div>';
+  if(!hit.length)h+='<p class="muted mus-note">'+(ws.length?'These lifts aren\u2019t matched to a muscle yet.':'Tick off some sets and the muscles you train light up here.')+'</p>';
+  else{
+    const sel=musSel&&MUS[musSel]?musSel:null;
+    if(sel){const list=Object.entries(ex[sel]||{}).sort((a,b)=>b[1]-a[1]);
+      h+='<div class="mus-pick"><b>'+MUS[sel]+'</b> · <span class="num">'+(Math.round((sc[sel]||0)*10)/10)+'</span> sets'+(list.length?'<span class="muted"> · '+list.map(([n,c])=>esc(n)+' ×'+c).join(', ')+'</span>':'<span class="muted"> · not trained in this range</span>')+'</div>';}
+    else h+='<p class="muted mus-note">Tap a muscle to see its sets. Brighter means more sets.</p>';
+    h+='<div class="mus-bars">'+hit.slice(0,8).map(k=>'<button class="mus-bar" data-act="mus" data-v="'+k+'" aria-pressed="'+(musSel===k)+'"><span>'+MUS[k]+'</span><i style="--w:'+Math.max(6,Math.round(sc[k]/max*100))+'%"></i><b class="num">'+(Math.round(sc[k]*10)/10)+'</b></button>').join('')+'</div>';
+    if(miss.length&&musRange!=='last')h+='<div class="mus-miss"><span class="label">Not hit '+(musRange==='7'?'this week':'in 30 days')+'</span><div>'+miss.map(k=>'<span>'+MUS[k]+'</span>').join('')+'</div></div>';
+  }
+  return h+'</div>';
+}
+function miniMuscles(w){const {sc}=musScore([w]),max=Math.max(0,...Object.values(sc));if(!max)return '';
+  const top=Object.keys(sc).sort((a,b)=>sc[b]-sc[a]).slice(0,4).map(k=>MUS[k]).join(', ');
+  return '<div class="mus-mini">'+bodySvg(FRONT,sc,max,1)+bodySvg(BACK,sc,max,1)+'<div><span class="label">Muscles</span><span>'+top+'</span></div></div>';}
+
+function renderProgress(){return renderMuscles()+renderLiftProgress();}
+function renderLiftProgress(){
   const f=finished();
   const names=[...new Set(f.flatMap(w=>w.exercises.map(e=>e.name)))].sort();
   if(!names.length)return '<h2>Progress</h2><div class="empty"><strong>Nothing to chart yet</strong>Log a lift in two or more workouts and its estimated one-rep max is charted here, session by session, with every top set listed below.</div>';
@@ -1008,6 +1117,8 @@ document.addEventListener('click',ev=>{
     case 'rest-adj':rest.end+= +v*1000;if(rest.end-Date.now()>0)rest.beeped=false;tickRest();break;
     case 'rest-stop':stopRest();break;
     case 'finish':finishWorkout();break;
+    case 'mus':musSel=musSel===v?null:v;render();break;
+    case 'mus-range':musRange=v;render();break;
     case 'go-next':{const inp=$('w'+el.dataset.ei+'_'+el.dataset.si);if(inp)inp.scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'});break;}
     case 'notif-toggle':(async()=>{
       if(S.notif&&Notification.permission==='granted'){S.notif=false;saveLocal();render();toast('Workout bar off');return;}
