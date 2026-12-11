@@ -1231,11 +1231,36 @@ try{if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('me
 try{const na=new URLSearchParams(location.search).get('na');if(na){history.replaceState(null,'',location.pathname);setTimeout(()=>notifAction(na),0);}}catch(e){}
 if(active())requestWake();
 if('serviceWorker' in navigator){
-  // a new version took over while the app was open: reload into it, unless a workout is in progress
-  const hadCtl=!!navigator.serviceWorker.controller;let swapped=false;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl||swapped)return;swapped=true;
-    if(active())toast('App updated. The new version loads next time you open it.');else location.reload();});
-  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
+  // a new version arrived while the app was open: show a banner that stays until the app is refreshed into it
+  const hadCtl=!!navigator.serviceWorker.controller;let upShown=false;
+  const showUpdate=()=>{if(upShown)return;upShown=true;
+    const d=document.createElement('div');d.className='upd-bar';d.setAttribute('role','alert');
+    d.innerHTML='<span class="upd-dot"></span><div class="upd-txt"><b>New update available</b><span>Tap Update to get the latest version. Your workouts stay saved.</span></div><button type="button" class="btn primary small">Update</button>';
+    d.querySelector('button').onclick=()=>{try{saveLocal();}catch(e){}d.querySelector('button').textContent='Updating…';location.reload();};
+    document.body.appendChild(d);};
+  // compare this page's version with the newest one online; the banner stays until they match
+  const APPV='liftlog-v23';
+  const verCheck=()=>{if(navigator.onLine===false||upShown)return;fetch('sw.js?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/liftlog-v[0-9]+/);if(m&&m[0]!==APPV)showUpdate();}).catch(()=>{});};
+  navigator.serviceWorker.addEventListener('controllerchange',verCheck);
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>{
+    const watch=sw=>sw&&sw.addEventListener('statechange',()=>{if(sw.state==='activated')verCheck();});
+    watch(reg.installing);reg.addEventListener('updatefound',()=>watch(reg.installing));verCheck();
+    // look for a newer version when the app comes back to the front, and every 15 minutes
+    const check=()=>{if(navigator.onLine!==false)reg.update().catch(()=>{});verCheck();};
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check();});
+    setInterval(check,15*60*1000);
+  }).catch(()=>{});});
+  const st=document.createElement('style');st.textContent=`
+.upd-bar{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translateX(-50%);z-index:9999;width:min(440px,calc(100% - 24px));
+  display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border-radius:18px;background:color-mix(in srgb,var(--surface) 92%,transparent);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--accent);box-shadow:0 10px 30px rgba(0,0,0,.28);color:var(--ink)}
+.upd-dot{width:10px;height:10px;border-radius:50%;background:var(--accent);flex:none;box-shadow:0 0 0 4px var(--accent-soft)}
+.upd-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--muted)}
+.upd-txt b{font-size:14.5px;color:var(--ink)}
+.upd-bar .btn{flex:none}
+@media (prefers-reduced-motion:no-preference){.upd-bar{animation:updIn .45s cubic-bezier(.3,1.3,.5,1) both}.upd-dot{animation:updPulse 1.6s ease-in-out infinite}}
+@keyframes updIn{from{transform:translate(-50%,-140%);opacity:0}}
+@keyframes updPulse{50%{box-shadow:0 0 0 8px transparent}}`;document.head.appendChild(st);}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
 })();
 </script>
