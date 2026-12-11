@@ -225,7 +225,7 @@ nav.tabs button svg{width:21px;height:21px}
 }
 
 /* muscle map */
-.mus-card{--body:color-mix(in srgb,var(--ink) 10%,var(--surface));--mus0:color-mix(in srgb,var(--ink) 22%,var(--surface));--body:light-dark(color-mix(in srgb,var(--ink) 21%,var(--surface)),color-mix(in srgb,var(--ink) 10%,var(--surface)));--mus0:light-dark(color-mix(in srgb,var(--ink) 38%,var(--surface)),color-mix(in srgb,var(--ink) 22%,var(--surface)));background:radial-gradient(120% 80% at 50% 0%,var(--accent-soft),transparent 60%),var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 14px 16px;display:flex;flex-direction:column;gap:12px}
+.mus-card{--mfig:color-mix(in srgb,var(--ink) 21%,var(--surface));--mus0:color-mix(in srgb,var(--ink) 38%,var(--surface));background:radial-gradient(120% 80% at 50% 0%,var(--accent-soft),transparent 60%),var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 14px 16px;display:flex;flex-direction:column;gap:12px}
 .mus-figs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .mus-figs figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:2px}
 .mus-figs figcaption{font-size:10.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
@@ -241,8 +241,13 @@ svg.body{width:100%;max-width:190px;height:auto;display:block;overflow:visible}
 .mus-miss{display:flex;flex-direction:column;gap:6px}
 .mus-miss div{display:flex;flex-wrap:wrap;gap:6px}
 .mus-miss div span{font-size:12px;border:1px dashed var(--line);border-radius:999px;padding:3px 9px;color:var(--muted)}
-.mus-mini{--body:color-mix(in srgb,var(--ink) 10%,var(--bg));--mus0:color-mix(in srgb,var(--ink) 22%,var(--bg));--body:light-dark(color-mix(in srgb,var(--ink) 21%,var(--bg)),color-mix(in srgb,var(--ink) 10%,var(--bg)));--mus0:light-dark(color-mix(in srgb,var(--ink) 38%,var(--bg)),color-mix(in srgb,var(--ink) 22%,var(--bg)));display:flex;align-items:center;gap:6px;background:var(--bg);border-radius:12px;padding:8px 10px}
+.mus-mini{--mfig:color-mix(in srgb,var(--ink) 21%,var(--bg));--mus0:color-mix(in srgb,var(--ink) 38%,var(--bg));display:flex;align-items:center;gap:6px;background:var(--bg);border-radius:12px;padding:8px 10px}
 .mus-mini svg.body{width:52px}
+/* muscle map: dark themes keep the original darker body */
+:root[data-app-theme="dark"] .mus-card,:root[data-app-theme="black"] .mus-card,:root[data-theme="dark"]:not([data-app-theme="light"]) .mus-card{--mfig:color-mix(in srgb,var(--ink) 10%,var(--surface));--mus0:color-mix(in srgb,var(--ink) 22%,var(--surface))}
+:root[data-app-theme="dark"] .mus-mini,:root[data-app-theme="black"] .mus-mini,:root[data-theme="dark"]:not([data-app-theme="light"]) .mus-mini{--mfig:color-mix(in srgb,var(--ink) 10%,var(--bg));--mus0:color-mix(in srgb,var(--ink) 22%,var(--bg))}
+@media (prefers-color-scheme:dark){:root:not([data-app-theme="light"]):not([data-theme="light"]) .mus-card{--mfig:color-mix(in srgb,var(--ink) 10%,var(--surface));--mus0:color-mix(in srgb,var(--ink) 22%,var(--surface))}:root:not([data-app-theme="light"]):not([data-theme="light"]) .mus-mini{--mfig:color-mix(in srgb,var(--ink) 10%,var(--bg));--mus0:color-mix(in srgb,var(--ink) 22%,var(--bg))}}
+
 .mus-mini>div{display:flex;flex-direction:column;gap:2px;font-size:13px;margin-left:6px;min-width:0}
 @media (prefers-reduced-motion:no-preference){.mus-bar i::after{animation:growBar .6s var(--ease) both;transform-origin:left}@keyframes growBar{from{transform:scaleX(0)}}
   svg.body g[data-act]{transition:fill-opacity .3s var(--ease)}}
@@ -949,9 +954,9 @@ function bodySvg(list,sc,max,small){
   const shape=s=>s.startsWith('<')?s:P(s);
   list.forEach(([k,s,mir])=>{const v=sc[k]||0,t=max?v/max:0,sh=shape(s),both=sh+(mir?'<g transform="translate(200 0) scale(-1 1)">'+sh+'</g>':'');
     const sel=musSel===k&&!small;
-    mus+='<g'+(small?'':' data-act="mus" data-v="'+k+'" style="cursor:pointer"')+' fill="'+(v?'var(--accent)':'var(--mus0)')+'" fill-opacity="'+(v?(0.3+0.7*t).toFixed(2):'1')+'" stroke="'+(sel?'var(--ink)':'var(--body)')+'" stroke-width="'+(sel?2.4:1.4)+'"><title>'+MUS[k]+'</title>'+both+'</g>';
+    mus+='<g'+(small?'':' data-act="mus" data-v="'+k+'" style="cursor:pointer"')+' fill="'+(v?'var(--accent)':'var(--mus0)')+'" fill-opacity="'+(v?(0.3+0.7*t).toFixed(2):'1')+'" stroke="'+(sel?'var(--ink)':'var(--mfig)')+'" stroke-width="'+(sel?2.4:1.4)+'"><title>'+MUS[k]+'</title>'+both+'</g>';
     if(v&&t>0.35)glow+='<g fill="var(--accent)" opacity="'+(0.25+0.45*t).toFixed(2)+'">'+both+'</g>';});
-  base='<g fill="var(--body)" style="color:var(--body)">'+BODY_BASE+BODY_HIP+BODY_SIDE+'<g transform="translate(200 0) scale(-1 1)">'+BODY_SIDE+'</g></g>';
+  base='<g fill="var(--mfig)" style="color:var(--mfig)">'+BODY_BASE+BODY_HIP+BODY_SIDE+'<g transform="translate(200 0) scale(-1 1)">'+BODY_SIDE+'</g></g>';
   return '<svg viewBox="0 0 200 385" class="body'+(small?' sm':'')+'" role="img" aria-label="Muscle map"><defs><filter id="'+id+'" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter></defs>'+
     base+'<g filter="url(#'+id+')">'+glow+'</g>'+mus+'</svg>';
 }
