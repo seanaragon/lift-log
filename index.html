@@ -24,7 +24,7 @@
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
-  --tabbar:64px;
+  --tabbar:76px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0f1215; --surface:#181c21; --sunk:#12161a; --ink:#eef1f4; --muted:#8d97a3; --line:#2a3038;
@@ -202,6 +202,27 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
   .toast{animation:toastIn .18s var(--ease)}
   @keyframes toastIn{from{opacity:0;transform:translate(-50%,-6px)}}
 }
+
+/* ---- modern pass: floating bubble tab bar (Apple-style), frosted header, softer cards ---- */
+header.top{background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);border-bottom-color:color-mix(in srgb,var(--line) 60%,transparent)}
+nav.tabs{left:50%;right:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(340px,calc(100% - 40px));padding:0;border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:999px;background:color-mix(in srgb,var(--surface) 70%,transparent);-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px);box-shadow:0 12px 32px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.07)}
+nav.tabs .in{position:relative;height:60px;padding:5px;max-width:none}
+nav.tabs .bubble{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/3);border-radius:999px;background:var(--accent-soft);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+nav.tabs button{position:relative;z-index:1;border-radius:999px;font-size:10.5px;letter-spacing:.04em;gap:2px}
+nav.tabs button svg{width:21px;height:21px}
+.card,.day,.stat,.hist-item,.live,.chart-box,.tbl-wrap,.empty{border-radius:18px}
+.btn{border-radius:14px}
+.sheet{border-radius:24px 24px 0 0}
+.timer{border-radius:20px}
+@media (prefers-reduced-motion:no-preference){
+  nav.tabs .bubble{transition:transform .42s cubic-bezier(.3,1.3,.5,1)}
+  nav.tabs button[aria-current="page"] svg{animation:tabPop .36s cubic-bezier(.3,1.4,.5,1)}
+  @keyframes tabPop{40%{transform:scale(1.18) translateY(-1px)}}
+  .day,.stat,.hist-item>button{transition:transform .12s var(--ease),background-color .15s var(--ease)}
+  .hist-item>button:active{transform:scale(.985)}
+  .go-fade>*{animation:goFade .28s var(--ease) both}
+  .go-fade>*:nth-child(2){animation-delay:.03s}.go-fade>*:nth-child(3){animation-delay:.06s}.go-fade>*:nth-child(4){animation-delay:.09s}.go-fade>*:nth-child(n+5){animation-delay:.12s}
+}
 </style>
 
 </head>
@@ -219,7 +240,7 @@ nav.tabs button[aria-current="page"]{color:var(--accent)}
 
 <div id="timer-slot"></div>
 
-<nav class="tabs" aria-label="Sections"><div class="in">
+<nav class="tabs" aria-label="Sections"><div class="in"><span class="bubble" aria-hidden="true"></span>
   <button id="t-train" data-act="tab" data-v="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg>Train</button>
   <button id="t-history" data-act="tab" data-v="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>History</button>
   <button id="t-progress" data-act="tab" data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M5 15l4-4 4 3 6-7"/></svg>Progress</button>
@@ -897,8 +918,9 @@ let justSet=null,justEx=null,lastScreen=null;
 function render(){
   const screen=tab+(tab==='train'&&active()?'-live':'');
   $('view').innerHTML=(tab==='edit'?renderEdit():tab==='train'?renderTrain():tab==='history'?renderHistory():renderProgress())+'<div class="sync" id="sync">'+syncText()+'</div>';
+  {const bi=['train','history','progress'].indexOf(tab==='edit'?'train':tab),bb=document.querySelector('nav.tabs .bubble');if(bb)bb.style.transform='translateX('+(Math.max(0,bi)*100)+'%)';}
   ['train','history','progress'].forEach(t=>{const b=$('t-'+t);if(t===tab||(t==='train'&&tab==='edit'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
-  if(lastScreen!==null&&lastScreen!==screen&&!calm()){const v=$('view');v.classList.remove('go-fade');void v.offsetWidth;v.classList.add('go-fade');}
+  if(lastScreen!==null&&lastScreen!==screen&&!calm()){const v=$('view');v.classList.remove('go-fade');void v.offsetWidth;v.classList.add('go-fade');clearTimeout(render.fadeT);render.fadeT=setTimeout(()=>v.classList.remove('go-fade'),450);}
   lastScreen=screen;justSet=null;justEx=null;notifSync();
   $('u-lb').setAttribute('aria-pressed',S.unit==='lb');$('u-kg').setAttribute('aria-pressed',S.unit==='kg');
   const form=$('add-ex-form');
