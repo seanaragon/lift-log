@@ -288,6 +288,13 @@ svg.body{width:100%;max-width:190px;height:auto;display:block;overflow:visible}
 .rec-body{flex:none;padding:10px 12px 12px;gap:6px}.rec-body svg.body{max-width:150px}
 .beta{display:inline-block;margin-left:6px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:var(--accent);color:var(--accent-ink);vertical-align:2px}
 .rec-days,.rec-vol,.rec-why,.rec-tags,.rec-opts,.rec-top{flex:none}
+
+.welcome{display:flex;flex-direction:column;gap:12px;align-items:stretch;text-align:center;padding:22px 18px;border-radius:18px;border:1.5px dashed var(--accent);
+  background:radial-gradient(120% 90% at 50% 0%,var(--accent-soft),transparent 70%),var(--surface)}
+.welcome strong{font-family:var(--display);font-size:26px;text-transform:uppercase;letter-spacing:.01em}
+.welcome p{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
+.welcome-ic{font-size:26px;color:var(--accent);line-height:1}
+.welcome .btn.primary .beta{background:var(--accent-ink);color:var(--accent)}
 </style>
 
 </head>
@@ -364,7 +371,7 @@ function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS_KEY)||'null'
   if(!S.unitSet)S.unit='kg';
   if(!S.restSet)S.rest=180;
   if(!S.theme||typeof S.theme!=='object')S.theme={mode:'system',accent:'',at:0};
-  if(!Array.isArray(S.split))S.split=starterSplit();}
+  if(!Array.isArray(S.split))S.split=S.workouts.length?starterSplit():[];}
 function saveLocal(){try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}}
 
 const active=()=>S.workouts.find(w=>!w.finishedAt);
@@ -663,14 +670,16 @@ function renderTrain(){
       '<div class="stat"><span class="label">All time</span><b class="num">'+f.length+'</b><span class="muted">sessions</span></div></div>';
     const nx=nextDayId();
     h+='<div class="row"><h2 class="grow">Your split</h2><button class="btn ghost small" data-act="import">Paste split</button><button class="btn ghost small" data-act="edit-split">Edit split</button></div>';
-    if(!daysList().length)h+='<div class="empty"><strong>No training days yet</strong>Tap Recommend a split for one made for you, or Edit split to add your own.</div>';
+    if(!daysList().length)h+='<div class="welcome"><span class="welcome-ic" aria-hidden="true">✦</span><strong>Set up your split</strong><p>Answer a few quick questions and Lift Log builds a plan for your goal, schedule and equipment. Or bring your own.</p>'+
+      '<button class="btn primary block" data-act="rec-open">Recommend a split for me <span class="beta">Beta</span></button>'+
+      '<div class="row"><button class="btn ghost grow" data-act="import">Paste my split</button><button class="btn ghost grow" data-act="edit-split">Build my own</button></div></div>';
     h+='<div class="days">'+daysList().map((d,i)=>{
       const lastD=f.find(x=>x.splitId===d.id);
       return '<button class="day'+(d.id===nx?' next':'')+'" data-act="start" data-v="'+i+'"><span class="t"><strong>'+esc(d.name||'Untitled day')+'</strong>'+(d.id===nx?'<span class="badge">Next up</span>':'')+'</span>'+
         '<small>'+d.ex.length+' lifts · '+(lastD?'last done '+fmtDate(lastD.startedAt)+' ('+daysAgo(lastD.startedAt)+')':'not done yet')+'</small>'+
         '<small>'+d.ex.slice(0,6).map(e=>esc(e.name)).join(', ')+(d.ex.length>6?' +'+(d.ex.length-6)+' more':'')+'</small></button>';
     }).join('')+'</div>';
-    h+=recBtn();
+    if(daysList().length)h+=recBtn();
     h+='<button class="btn ghost block" data-act="start" data-v="-1">Start an empty workout</button>';
     if(f.length>=3&&(!S.lastBackup||Date.now()-S.lastBackup>14*864e5))h+='<div class="sugg"><span>'+(S.lastBackup?'Your last backup was '+daysAgo(S.lastBackup)+'.':'You haven’t backed up your log yet.')+' Your workouts live only on this phone.</span><button data-act="install">Back up</button></div>';
     h+='<p class="muted" style="margin:0;font-size:13px">Each lift fills in with what you did last time, plus a target that adds one rep, or adds weight once you reach the top of your rep range.</p>';
@@ -760,7 +769,7 @@ function renderEdit(){
       '</tbody></table><div class="ex-foot"><button class="btn ghost small" data-act="ed-ex-add" data-di="'+di+'">+ Add lift</button></div></section>';
   });
   h+='<button class="btn ghost block" data-act="ed-day-add">+ Add a training day</button>';
-  h+='<div class="row" style="gap:20px"><button class="link-danger" data-act="ed-reset">Reset to starter split</button><button class="link-danger" data-act="ed-clear">Start from blank</button></div><button class="btn primary block" data-act="edit-done">Done</button>';
+  h+='<div class="row" style="gap:20px"><button class="link-danger" data-act="rec-open" style="color:var(--accent)">Recommend a split</button><button class="link-danger" data-act="ed-clear">Start from blank</button></div><button class="btn primary block" data-act="edit-done">Done</button>';
   h+='<p class="muted" style="margin:0;font-size:12px">Your workout history stays the same when you edit the split. Lifts are matched by name, so keep a lift’s name the same to keep its progress chart going.</p>';
   return h+datalist();
 }
@@ -1467,7 +1476,7 @@ if('serviceWorker' in navigator){
     d.querySelector('button').onclick=()=>{try{saveLocal();}catch(e){}d.querySelector('button').textContent='Updating…';location.reload();};
     document.body.appendChild(d);};
   // compare this page's version with the newest one online; the banner stays until they match
-  const APPV='liftlog-v24';
+  const APPV='liftlog-v25';
   const verCheck=()=>{if(navigator.onLine===false||upShown)return;fetch('sw.js?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/liftlog-v[0-9]+/);if(m&&m[0]!==APPV)showUpdate();}).catch(()=>{});};
   navigator.serviceWorker.addEventListener('controllerchange',verCheck);
   window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>{
@@ -1490,6 +1499,63 @@ if('serviceWorker' in navigator){
 @keyframes updIn{from{transform:translate(-50%,-140%);opacity:0}}
 @keyframes updPulse{50%{box-shadow:0 0 0 8px transparent}}`;document.head.appendChild(st);}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
+/* install first: on a phone browser, people can look around, but the first button they tap shows how to install */
+(()=>{
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),android=/Android/i.test(ua);
+  const inApp=/Instagram|FBAN|FBAV|TikTok|musical_ly|Snapchat|GSA/i.test(ua)||ua.indexOf(" Line/")>=0;
+  const installed=()=>{try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;}catch(e){return false;}};
+  if(!(ios||android)||installed())return;
+  let prompt=null,os=ios?'ios':'android';
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;});
+  window.addEventListener('appinstalled',()=>{closeSheet();toast('Installed! Open Lift Log from your home screen');});
+  const FREE=new Set(['tab','hist','mus','mus-range','prog','sheet-close-btn']);
+  const shareIc='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+  const addIc='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+  const dotsIc='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+  const dlIc='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
+  const step=(n,ic,t,sub)=>'<li class="inst-step"><span class="inst-n">'+n+'</span><span class="inst-ic">'+ic+'</span><div><b>'+t+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</div></li>';
+  function show(){
+    const steps=os==='ios'?
+      step(1,shareIc,'Tap the Share button','At the bottom of Safari (top right on iPad).')+
+      step(2,addIc,'Tap “Add to Home Screen”','Scroll down the list if you don’t see it.')+
+      step(3,'<b class="inst-add">Add</b>','Tap Add','Then open Lift Log from your home screen.')
+     :step(1,dotsIc,'Tap the ⋮ menu','Top right of Chrome.')+
+      step(2,dlIc,'Tap “Install app”','Some phones say “Add to Home screen”.')+
+      step(3,'<b class="inst-add">Install</b>','Tap Install','Then open Lift Log from your home screen.');
+    sheet('<div class="inst-sheet"><div class="inst-hero"><img src="icon-192.png" alt="" width="56" height="56"><div><h2>Install Lift Log first</h2><p class="muted">Free, about 10 seconds, no app store.</p></div></div>'+
+      '<p class="muted" style="margin:0;font-size:13.5px">Installing puts Lift Log on your home screen, keeps your workouts saved on this phone and lets it work offline.'+(ios?' On iPhone, workouts logged in Safari don’t carry over to the installed app, so install before your first workout.':'')+'</p>'+
+      (inApp?'<div class="inst-warn"><b>Open this page in '+(ios?'Safari':'Chrome')+' first.</b> You’re in an app’s built-in browser, which can’t install apps. Tap the ⋯ menu and choose “Open in browser”, or copy the link.<button class="btn ghost small" data-act="inst-copy">Copy link</button></div>':'')+
+      '<div class="seg inst-seg" role="group" aria-label="Phone type"><button data-act="inst-os" data-v="ios" aria-pressed="'+(os==='ios')+'">iPhone</button><button data-act="inst-os" data-v="android" aria-pressed="'+(os==='android')+'">Android</button></div>'+
+      '<ol class="inst-steps">'+steps+'</ol>'+
+      (os==='android'&&prompt?'<button class="btn primary block" data-act="inst-go">Install Lift Log</button>':'')+
+      '<button class="btn ghost block" data-act="sheet-close-btn">Not now</button></div>');
+  }
+  document.addEventListener('click',e=>{
+    const t=e.target.closest('[data-act],button,input,select,textarea,label,a');if(!t||installed())return;
+    const act=t.getAttribute('data-act');
+    if(t.closest('.inst-sheet')){
+      if(act==='inst-os'){e.stopImmediatePropagation();os=t.getAttribute('data-v');show();}
+      else if(act==='inst-go'){e.stopImmediatePropagation();if(prompt){prompt.prompt();prompt.userChoice.finally(()=>{prompt=null;});}}
+      else if(act==='inst-copy'){e.stopImmediatePropagation();try{navigator.clipboard.writeText(location.href.split('?')[0]);toast('Link copied');}catch(er){toast(location.href.split('?')[0]);}}
+      return;}
+    if(t.closest('nav.tabs')||t.closest('.upd-bar')||(act&&FREE.has(act))||t.id==='prog-sel')return;
+    e.preventDefault();e.stopImmediatePropagation();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();show();
+  },true);
+  document.addEventListener('focusin',e=>{const t=e.target;if(installed()||!t.matches('input,textarea')||t.closest('.inst-sheet'))return;t.blur();show();},true);
+  const st=document.createElement('style');st.textContent=
+    '.inst-sheet{display:flex;flex-direction:column;gap:14px}'+
+    '.inst-hero{display:flex;gap:14px;align-items:center}.inst-hero img{border-radius:14px;flex:none}.inst-hero h2{margin:0}.inst-hero p{margin:2px 0 0;font-size:13px}'+
+    '.inst-seg{align-self:center}.inst-seg button{padding:7px 18px}'+
+    '.inst-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}'+
+    '.inst-step{display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:14px;padding:12px 14px}'+
+    '.inst-step>div{display:flex;flex-direction:column;gap:2px;min-width:0}.inst-step b{font-size:14.5px}.inst-step span:not(.inst-n):not(.inst-ic){font-size:12.5px;color:var(--muted)}'+
+    '.inst-n{width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:800;display:grid;place-items:center;flex:none}'+
+    '.inst-ic{width:38px;height:38px;border-radius:10px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;flex:none;color:#0a84ff}'+
+    '.inst-add{font-size:12px;color:#0a84ff}'+
+    '.inst-warn{display:flex;flex-direction:column;gap:8px;align-items:flex-start;font-size:13px;background:var(--bad-soft);border-radius:12px;padding:10px 12px}';
+  document.head.appendChild(st);
+})();
+
 })();
 </script>
 
