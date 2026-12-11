@@ -1,6 +1,6 @@
 // Lift Log offline worker. Only app files are cached here; workouts live in the page's own storage and are never touched.
-const CACHE='liftlog-v25';
-const CORE=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
+const CACHE='liftlog-v26';
+const CORE=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png','demo-train.jpg','demo-history.jpg','demo-progress.jpg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 // workout bar (notification) buttons: pass them to the open app, or open it
