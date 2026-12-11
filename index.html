@@ -844,19 +844,21 @@ async function drawCard(w,file,fmt,mode){
   x.fillStyle=accent;x.fillText(dur,M,yStat);x.fillStyle=ink;x.fillText(rest,M+x.measureText(dur).width,yStat);
   const day=(w.name||'Workout').toUpperCase(),ds=fit(day,'800',96,W-2*M,D),yDay=yStat-38-20;x.fillStyle=ink;x.fillText(day,M,yDay);
   x.shadowBlur=0;x.shadowOffsetY=0;x.fillStyle=accent;x.fillRect(M,yDay-ds*.72-30,90,9);
-  if(mode==='mus'&&!file){
+  if(mode==='mus'){
     const {sc}=musScore([w]),max=Math.max(0,...Object.values(sc));
     const B0=rgb(bg),I0=rgb(ink),lightBg=(B0[0]*.2126+B0[1]*.7152+B0[2]*.0722)>140,mix=p=>'rgb('+B0.map((b,i)=>Math.round(b+(I0[i]-b)*p)).join(',')+')';
-    const cols={accent,ink,mfig:mix(lightBg?.21:.10),mus0:mix(lightBg?.38:.22)};
-    const barY=yDay-ds*.72-30,listY=barY-64,areaTop=top+cap+60,areaBot=listY-104;
-    let fh=areaBot-areaTop,fw=fh*200/385;const maxW=(W-2*M-40)/2;if(fw>maxW){fw=maxW;fh=fw*385/200;}
-    const gap=40,x0=(W-(2*fw+gap))/2,y0=areaTop+(areaBot-areaTop-fh)/2;
+    const cols=file?{accent,ink:'#ffffff',mfig:'rgba(255,255,255,.22)',mus0:'rgba(255,255,255,.42)'}:{accent,ink,mfig:mix(lightBg?.21:.10),mus0:mix(lightBg?.38:.22)};
+    let fw,fh,x0,y0,gap;
+    if(file){ // with a photo: small pair in the top-right corner, opposite the logo
+      fh=fmt==='story'?330:270;fw=fh*200/385;gap=12;x0=W-M-2*fw-gap;y0=top-6;
+    }else{ // no photo: the pair fills the space between the logo and the day name
+      const barY=yDay-ds*.72-30,areaTop=top+cap+60,areaBot=barY-80;
+      fh=areaBot-areaTop;fw=fh*200/385;const maxW=(W-2*M-40)/2;if(fw>maxW){fw=maxW;fh=fw*385/200;}
+      gap=40;x0=(W-(2*fw+gap))/2;y0=areaTop+(areaBot-areaTop-fh)/2;}
     try{const [fi,bi]=await Promise.all([musImg(FRONT,sc,max,cols,Math.round(fw*2)),musImg(BACK,sc,max,cols,Math.round(fw*2))]);
       x.drawImage(fi,x0,y0,fw,fh);x.drawImage(bi,x0+fw+gap,y0,fw,fh);}catch(e){}
-    x.textAlign='center';x.font='600 22px '+B;x.fillStyle=ink;x.globalAlpha=.55;
-    x.fillText('FRONT',x0+fw/2,y0+fh+40);x.fillText('BACK',x0+fw+gap+fw/2,y0+fh+40);x.globalAlpha=1;
-    const top5=Object.keys(sc).sort((a,b)=>sc[b]-sc[a]).slice(0,5).map(k=>MUS[k].toUpperCase()).join('  ·  ');
-    x.textAlign='left';fit(top5,'600',30,W-2*M,B);x.fillStyle=accent;x.fillText(top5,M,listY);
+    if(!file){x.textAlign='center';x.font='600 22px '+B;x.fillStyle=ink;x.globalAlpha=.55;
+      x.fillText('FRONT',x0+fw/2,y0+fh+40);x.fillText('BACK',x0+fw+gap+fw/2,y0+fh+40);x.globalAlpha=1;x.textAlign='left';}
   }
   return c;
 }
@@ -870,6 +872,7 @@ async function showCard(){
     let canShare=false;try{canShare=!!(navigator.canShare&&navigator.canShare({files:[new File([blob],'card.jpg',{type:'image/jpeg'})]}));}catch(e){}
     sheet('<h2>Workout card</h2><img class="card-img" src="'+card.url+'" alt="Workout card for '+esc(w.name)+'">'+
       '<div class="seg" role="group" aria-label="Card size" style="align-self:center"><button data-act="ph-fmt" data-v="post" aria-pressed="'+(card.fmt==='post')+'">Post 4:5</button><button data-act="ph-fmt" data-v="story" aria-pressed="'+(card.fmt==='story')+'">Story 9:16</button></div>'+
+      (card.file&&Object.keys(musScore([w]).sc).length?'<button class="btn ghost small" data-act="ph-mustog" aria-pressed="'+(card.mode==='mus')+'" style="align-self:center">'+(card.mode==='mus'?'✓ Muscles hit shown':'+ Show muscles hit')+'</button>':'')+
       '<p class="muted" style="margin:0;font-size:12.5px;text-align:center">Or press and hold the picture to save it.</p>'+
       '<div class="row"><button class="btn ghost grow" data-act="ph-retake">'+(card.mode==='mus'?'Use a photo':'Different photo')+'</button>'+(canShare?'<button class="btn ghost grow" data-act="ph-save">Save to phone</button>':'')+'</div>'+
       '<div class="row"><button class="btn ghost grow" data-act="sheet-close-btn">Done</button>'+(canShare?'<button class="btn primary grow2" data-act="ph-share">Share</button>':'<button class="btn primary grow2" data-act="ph-save">Save to phone</button>')+'</div>');
@@ -1110,6 +1113,7 @@ document.addEventListener('click',ev=>{
     case 'ph-open':photoSheet(v);break;
     case 'ph-none':card.file=null;card.mode=null;showCard();break;
     case 'ph-mus':card.file=null;card.mode='mus';showCard();break;
+    case 'ph-mustog':card.mode=card.mode==='mus'?null:'mus';showCard();break;
     case 'ph-fmt':card.fmt=v;showCard();break;
     case 'ph-share':shareCard();break;
     case 'ph-save':saveCard();break;
