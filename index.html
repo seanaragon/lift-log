@@ -251,6 +251,43 @@ svg.body{width:100%;max-width:190px;height:auto;display:block;overflow:visible}
 .mus-mini>div{display:flex;flex-direction:column;gap:2px;font-size:13px;margin-left:6px;min-width:0}
 @media (prefers-reduced-motion:no-preference){.mus-bar i::after{animation:growBar .6s var(--ease) both;transform-origin:left}@keyframes growBar{from{transform:scaleX(0)}}
   svg.body g[data-act]{transition:fill-opacity .3s var(--ease)}}
+
+/* recommend a split */
+.rec-cta{border-style:dashed;border-color:var(--accent);color:var(--accent)}
+.rec-spark{display:inline-block}
+.rec-top{display:flex;flex-direction:column;gap:6px}
+.rec-prog{height:5px;border-radius:99px;background:var(--sunk);overflow:hidden}.rec-prog i{display:block;height:100%;background:var(--accent);border-radius:inherit;transition:width .35s var(--ease)}
+.rec-opts{display:flex;flex-direction:column;gap:8px}
+.rec-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:13px 15px;color:var(--ink);font:inherit}
+.rec-opt b{font-size:15.5px}.rec-opt span{font-size:12.5px;color:var(--muted)}
+.rec-opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.rec-tags{display:flex;flex-wrap:wrap;gap:6px}.rec-tags span{font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px;background:var(--accent-soft);color:var(--accent)}
+.rec-days{display:flex;flex-direction:column;gap:10px;max-height:44vh;overflow:auto}
+.rec-day{background:var(--bg);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.rec-ex{display:flex;gap:8px;font-size:13.5px}.rec-ex span:first-child{flex:1;min-width:0}.rec-ex .num{color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.rec-opt{transition:border-color .15s var(--ease),background-color .15s var(--ease),transform .12s var(--ease)}.rec-opt:active{transform:scale(.98)}
+  .rec-opts .rec-opt{animation:goFade .3s var(--ease) both}.rec-opts .rec-opt:nth-child(2){animation-delay:.04s}.rec-opts .rec-opt:nth-child(3){animation-delay:.08s}.rec-opts .rec-opt:nth-child(4){animation-delay:.12s}.rec-opts .rec-opt:nth-child(5){animation-delay:.16s}}
+
+.rec-vol{background:var(--bg);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.rec-vol-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11.5px}
+.rec-vrow{display:grid;grid-template-columns:84px 1fr 30px;gap:8px;align-items:center;font-size:12.5px}
+.rec-vrow.foc span{color:var(--accent);font-weight:700}
+.rec-vrow i{position:relative;height:8px;border-radius:99px;background:var(--sunk);overflow:hidden}
+.rec-vrow i em{position:absolute;top:0;bottom:0;background:var(--accent-soft);outline:1px dashed var(--accent);outline-offset:-1px}
+.rec-vrow i s{position:absolute;left:0;top:2px;bottom:2px;border-radius:99px;background:var(--accent)}
+.rec-vrow b{text-align:right;font-size:12px;color:var(--muted)}
+.rec-day-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11.5px}
+.rec-why{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:13px}
+.rec-why summary{font-weight:700;cursor:pointer;color:var(--ink)}
+.rec-why ul{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:7px;color:var(--muted)}
+.rec-why li b{color:var(--ink)}
+.rec-opts.multi .rec-opt{flex-direction:row;align-items:center;gap:10px}
+.rec-opts.multi .rec-opt::before{content:"";width:18px;height:18px;border-radius:6px;border:1.5px solid var(--line);flex:none}
+.rec-opts.multi .rec-opt[aria-pressed="true"]::before{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 3px var(--accent-soft)}
+.rec-days{max-height:none}
+.rec-body{flex:none;padding:10px 12px 12px;gap:6px}.rec-body svg.body{max-width:150px}
+.beta{display:inline-block;margin-left:6px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:var(--accent);color:var(--accent-ink);vertical-align:2px}
+.rec-days,.rec-vol,.rec-why,.rec-tags,.rec-opts,.rec-top{flex:none}
 </style>
 
 </head>
@@ -626,13 +663,14 @@ function renderTrain(){
       '<div class="stat"><span class="label">All time</span><b class="num">'+f.length+'</b><span class="muted">sessions</span></div></div>';
     const nx=nextDayId();
     h+='<div class="row"><h2 class="grow">Your split</h2><button class="btn ghost small" data-act="import">Paste split</button><button class="btn ghost small" data-act="edit-split">Edit split</button></div>';
-    if(!daysList().length)h+='<div class="empty"><strong>No training days yet</strong>Tap Edit split to add your days and lifts.</div>';
+    if(!daysList().length)h+='<div class="empty"><strong>No training days yet</strong>Tap Recommend a split for one made for you, or Edit split to add your own.</div>';
     h+='<div class="days">'+daysList().map((d,i)=>{
       const lastD=f.find(x=>x.splitId===d.id);
       return '<button class="day'+(d.id===nx?' next':'')+'" data-act="start" data-v="'+i+'"><span class="t"><strong>'+esc(d.name||'Untitled day')+'</strong>'+(d.id===nx?'<span class="badge">Next up</span>':'')+'</span>'+
         '<small>'+d.ex.length+' lifts · '+(lastD?'last done '+fmtDate(lastD.startedAt)+' ('+daysAgo(lastD.startedAt)+')':'not done yet')+'</small>'+
         '<small>'+d.ex.slice(0,6).map(e=>esc(e.name)).join(', ')+(d.ex.length>6?' +'+(d.ex.length-6)+' more':'')+'</small></button>';
     }).join('')+'</div>';
+    h+=recBtn();
     h+='<button class="btn ghost block" data-act="start" data-v="-1">Start an empty workout</button>';
     if(f.length>=3&&(!S.lastBackup||Date.now()-S.lastBackup>14*864e5))h+='<div class="sugg"><span>'+(S.lastBackup?'Your last backup was '+daysAgo(S.lastBackup)+'.':'You haven’t backed up your log yet.')+' Your workouts live only on this phone.</span><button data-act="install">Back up</button></div>';
     h+='<p class="muted" style="margin:0;font-size:13px">Each lift fills in with what you did last time, plus a target that adds one rep, or adds weight once you reach the top of your rep range.</p>';
@@ -788,6 +826,187 @@ function updateImportPreview(){
     imported.map(d=>'<div style="margin-top:8px"><div class="label" style="color:var(--accent)">'+esc(d.name)+'</div>'+d.ex.map(e=>'<div style="display:flex;gap:8px"><span style="flex:1;min-width:0;color:var(--ink)">'+esc(e.name)+'</span><span class="num">'+e.sets+'×'+(e.w?esc(showR(e.w))+' '+S.unit:'–')+' × '+(e.r?esc(showR(e.r)):'–')+'</span></div>'+(e.note?'<div style="font-size:12px;padding-left:8px">'+esc(e.note)+'</div>':'')).join('')+'</div>').join(''):'No lifts found yet. Put each lift on its own line.';
   $('imp-add').disabled=$('imp-rep').disabled=!imported.length;
 }
+/* ---------- recommend a split: questionnaire -> evidence-based plan ----------
+   Built on: ~2 sessions per muscle per week (Schoenfeld 2016), 10-20 weekly sets per muscle for growth
+   (Schoenfeld 2017), any 6-30 reps grows muscle near failure but heavy reps build strength (Schoenfeld 2017),
+   2-3 min rest on big lifts (Schoenfeld 2016), protein 1.6-2.2 g/kg (Morton 2018), 150+ min cardio (WHO 2020). */
+const REC_Q=[
+  {k:'goal',q:'What’s your main goal?',o:[['muscle','Build muscle','Look bigger and more defined'],['strength','Get stronger','Lift heavier on the big lifts'],['fat','Lose fat','Keep your muscle while you lean out'],['fit','Stay fit and healthy','Balanced, no fuss']]},
+  {k:'days',q:'How many days a week can you train?',o:[['1','1 day','Busy week? Still worth it'],['2','2 days',''],['3','3 days',''],['4','4 days',''],['5','5 days',''],['6','6 days','']]},
+  {k:'time',q:'How long is each session?',o:[['30','About 30 min','Quick and focused'],['45','About 45 min',''],['60','About 1 hour',''],['75','About 1 hour 15',''],['90','1 hour 30 or more','Room for extra work']]},
+  {k:'exp',q:'How long have you been lifting regularly?',o:[['beg','Just starting','Less than 6 months'],['mid','A while','6 months to 2 years'],['adv','Experienced','2 years or more']]},
+  {k:'age',q:'How old are you?',o:[['u40','Under 40',''],['40','40 to 59','A little more recovery built in'],['60','60 or older','Joint-friendly, more recovery']]},
+  {k:'gear',q:'Where do you train?',o:[['gym','Full gym','Machines, cables, barbells, dumbbells'],['home','Home gym','You’ll pick what you have next'],['none','No equipment','Bodyweight only, anywhere']]},
+  {k:'kit',multi:1,when:a=>a.gear==='home',q:'What do you have at home?',sub:'Pick everything that applies.',o:[['db','Dumbbells',''],['bench','A bench',''],['bb','Barbell and rack',''],['bar','Pull-up bar',''],['bands','Resistance bands',''],['cable','Cable machine','']]},
+  {k:'limit',q:'Any joint that needs care?',sub:'Lifts that load it the most get swapped.',o:[['none','No, all good',''],['back','Lower back',''],['knee','Knees',''],['shoulder','Shoulders','']]},
+  {k:'focus',q:'Anything to prioritize?',o:[['bal','Balanced','Even work for the whole body'],['up','Upper body','Chest, back and shoulders get extra'],['low','Lower body and glutes','Legs and glutes get extra'],['arms','Arms','Biceps and triceps get extra']]}
+];
+// each slot: options in order of preference, [name, equipment needed]; the first one you have wins
+const REC_EX={
+  squat:[['Back Squat',['bb']],['Goblet Squat',['db']],['Banded Squat',['bands']],['Bodyweight Squat',[]]],
+  hinge:[['Romanian Deadlift',['bb']],['Dumbbell Romanian Deadlift',['db']],['Banded Good Morning',['bands']],['Single-Leg Romanian Deadlift',[]]],
+  dead:[['Deadlift',['bb']],['Dumbbell Romanian Deadlift',['db']],['Banded Good Morning',['bands']],['Single-Leg Romanian Deadlift',[]]],
+  legpress:[['Leg Press',['gym']],['Bulgarian Split Squat',[]]],
+  lunge:[['Walking Lunges',[]]],
+  glute:[['Hip Thrust',['bb','bench']],['Dumbbell Hip Thrust',['db','bench']],['Banded Glute Bridge',['bands']],['Single-Leg Glute Bridge',[]]],
+  legext:[['Leg Extensions',['gym']],['Step-ups',[]]],
+  legcurl:[['Hamstring Curl',['gym']],['Banded Hamstring Curl',['bands']],['Single-Leg Romanian Deadlift',['db']],['Nordic Curl (assisted)',[]]],
+  calf:[['Calf Raises',['gym']],['Dumbbell Calf Raises',['db']],['Single-Leg Calf Raises',[]]],
+  abs:[['Cable Crunch',['cable']],['Hanging Leg Raise',['bar']],['Crunch',[]]],
+  bench:[['Bench Press',['bb','bench']],['Dumbbell Bench Press',['db','bench']],['Dumbbell Floor Press',['db']],['Banded Push-up',['bands']],['Push-up',[]]],
+  incline:[['Incline Dumbbell Press',['db','bench']],['Feet-Elevated Push-up',[]]],
+  fly:[['Pec Deck',['gym']],['Cable Fly',['cable']],['Dumbbell Fly',['db','bench']],['Banded Chest Fly',['bands']],['Wide Push-up',[]]],
+  ohp:[['Overhead Press',['bb']],['Seated Dumbbell Shoulder Press',['db']],['Banded Shoulder Press',['bands']],['Pike Push-up',[]]],
+  lat:[['Cable Lateral Raises',['cable']],['Lateral Raises',['db']],['Banded Lateral Raises',['bands']],['Pike Push-up',[]]],
+  rear:[['Face Pull',['cable']],['Banded Face Pull',['bands']],['Rear Delt Raise',['db']],['Prone Y-Raise',[]]],
+  pull:[['Lat Pulldown',['cable']],['Pull-up',['bar']],['Banded Lat Pulldown',['bands']],['One-Arm Dumbbell Row',['db']],['Towel Doorframe Row',[]]],
+  row:[['Seated Cable Row',['cable']],['Barbell Row',['bb']],['One-Arm Dumbbell Row',['db']],['Banded Row',['bands']],['Towel Doorframe Row',[]]],
+  row2:[['T-Bar Row',['gym']],['Incline Dumbbell Row',['db','bench']],['Inverted Row',['bar']],['Banded Row',['bands']],['Towel Doorframe Row',[]]],
+  shrug:[['Shrugs',['bb']],['Dumbbell Shrugs',['db']],['Banded Shrugs',['bands']]],
+  curl:[['EZ-Bar Curl',['bb']],['Dumbbell Curl',['db']],['Banded Curl',['bands']],['Towel Curl',[]]],
+  hammer:[['Hammer Curl',['db']],['Banded Hammer Curl',['bands']]],
+  tri:[['Tricep Pushdown',['cable']],['Overhead Dumbbell Tricep Extension',['db']],['Banded Tricep Pushdown',['bands']],['Chair Dips',[]]],
+  tri2:[['Overhead Cable Tricep Extension',['cable']],['Dumbbell Skull Crusher',['db','bench']],['Banded Overhead Tricep Extension',['bands']],['Diamond Push-up (triceps)',[]]]
+};
+// joint-friendly swaps
+const REC_SWAP={
+  back:{squat:[['Leg Press',['gym']],['Goblet Squat',['db']],['Bodyweight Squat',[]]],
+    hinge:[['Cable Pull-through',['cable']],['Dumbbell Glute Bridge',['db']],['Single-Leg Glute Bridge',[]]],
+    dead:[['Hip Thrust',['bb','bench']],['Dumbbell Glute Bridge',['db']],['Single-Leg Glute Bridge',[]]],
+    row2:[['Seal Row',['gym']],['Incline Dumbbell Row',['db','bench']],['Inverted Row',['bar']],['Banded Row',['bands']],['Towel Doorframe Row',[]]],
+    shrug:[['Dumbbell Shrugs',['db']],['Banded Shrugs',['bands']]]},
+  knee:{squat:[['Box Squat',['bb']],['Goblet Box Squat',['db']],['Box Squat (bodyweight)',[]]],
+    lunge:[['Cable Pull-through',['cable']],['Dumbbell Glute Bridge',['db']],['Single-Leg Glute Bridge',[]]],
+    legpress:[['Leg Press',['gym']],['Dumbbell Romanian Deadlift',['db']],['Banded Good Morning',['bands']],['Single-Leg Glute Bridge',[]]],
+    legext:[['Leg Extensions',['gym']],['Banded Glute Bridge',['bands']],['Single-Leg Glute Bridge',[]]]},
+  shoulder:{ohp:[['Landmine Press',['bb']],['Single-Arm Shoulder Press',['db']],['Banded Shoulder Press',['bands']],['Prone Y-Raise',[]]],
+    bench:[['Machine Chest Press',['gym']],['Neutral-Grip Dumbbell Bench Press',['db','bench']],['Dumbbell Floor Press',['db']],['Push-up',[]]],
+    incline:[['Incline Dumbbell Press',['db','bench']],['Push-up',[]]],
+    tri:[['Tricep Pushdown',['cable']],['Overhead Dumbbell Tricep Extension',['db']],['Banded Tricep Pushdown',['bands']],['Diamond Push-up (triceps)',[]]]}
+};
+const REC_COMP=new Set(['squat','hinge','dead','legpress','lunge','glute','bench','incline','ohp','pull','row','row2']);
+const REC_UP=new Set(['bench','incline','fly','ohp','lat','rear','pull','row','row2','shrug','curl','hammer','tri','tri2']);
+const REC_ARMS=new Set(['curl','hammer','tri','tri2']);
+const REC_DAY={
+  'Full Body':['squat','bench','pull','hinge','ohp','row','lat','curl','tri','calf'],
+  'Full Body A':['squat','bench','row','ohp','legcurl','curl','tri','abs'],
+  'Full Body B':['hinge','incline','pull','legpress','lat','tri2','hammer','calf'],
+  'Full Body C':['glute','bench','row2','lunge','lat','rear','curl','abs'],
+  'Upper A':['bench','row','ohp','pull','lat','curl','tri','rear'],
+  'Upper B':['incline','pull','row2','fly','lat','tri2','hammer','rear'],
+  'Lower A':['squat','hinge','glute','legext','legcurl','calf','abs','lunge'],
+  'Lower B':['dead','legpress','glute','legcurl','legext','calf','abs','lunge'],
+  'Push':['bench','ohp','incline','lat','fly','tri','tri2','abs'],
+  'Pull':['pull','row','row2','rear','curl','hammer','shrug','abs'],
+  'Legs':['squat','hinge','legpress','legcurl','legext','calf','glute','abs'],
+  'Push B':['incline','ohp','bench','fly','lat','tri2','tri','abs'],
+  'Pull B':['row','pull','row2','rear','hammer','curl','shrug','abs'],
+  'Legs B':['hinge','legpress','glute','lunge','legcurl','legext','calf','abs']};
+// weekly hard sets per muscle the plan aims for, and the muscles shown on the result screen
+const REC_GROUPS=[['chest','Chest'],['lats','Back'],['sidedelt','Shoulders'],['quads','Quads'],['hamstrings','Hamstrings'],['glutes','Glutes'],['biceps','Biceps'],['triceps','Triceps']];
+const REC_FOCUS={up:['chest','lats','sidedelt'],low:['quads','hamstrings','glutes'],arms:['biceps','triceps'],bal:[]};
+let recA={},recStep=0;
+const recSteps=()=>REC_Q.filter(q=>!q.when||q.when(recA));
+function recTags(a){if(a.gear==='gym')return new Set(['gym','cable','db','bench','bb','bar','bands']);if(a.gear==='none')return new Set();return new Set(a.kit||[]);}
+function recPick(slot,a,tags){const opts=(REC_SWAP[a.limit]&&REC_SWAP[a.limit][slot])||REC_EX[slot];
+  for(const [n,req] of opts)if(req.every(t=>tags.has(t)))return {name:n,bw:!req.length};return null;}
+function recVol(days){const v={};days.forEach(d=>d.ex.forEach(e=>{const m=musFor(e.name);if(!m)return;
+  m.main.forEach(k=>v[k]=(v[k]||0)+e.sets);m.help.forEach(k=>v[k]=(v[k]||0)+e.sets/2);}));return v;}
+function recBuild(a){
+  const d=+a.days,beg=a.exp==='beg',old=a.age==='60',tags=recTags(a);
+  const names=d===1?['Full Body']:d===2?['Full Body A','Full Body B']:d===3?(beg||old?['Full Body A','Full Body B','Full Body C']:['Push','Pull','Legs']):
+    d===4?['Upper A','Lower A','Upper B','Lower B']:d===5?['Upper A','Lower A','Push','Pull','Legs']:['Push','Pull','Legs','Push B','Pull B','Legs B'];
+  const rest={strength:180,muscle:120,fat:90,fit:90}[a.goal]+(old?30:a.age==='40'?15:0);
+  const perSet=rest/60+.75,budget=Math.max(8,Math.floor((+a.time-7)/perSet));
+  let n=Math.max(3,Math.min(8,Math.round(budget/2.6)));if(beg||old)n=Math.min(n,6);if(d===1)n=Math.min(9,n+1);
+  const rp=({muscle:['6-10','10-15'],strength:['3-6','8-12'],fat:['8-12','12-15'],fit:['8-12','10-15']}[a.goal]).slice();
+  if(a.goal==='strength'&&(beg||old||!tags.has('bb')))rp[0]='5-8';
+  const range=a.goal==='fit'?[6,10]:beg||old?[8,12]:a.exp==='mid'?[10,16]:[12,20];
+  const maxSets=beg||old?4:5, foc=REC_FOCUS[a.focus]||[];
+  const rir=beg||old?'Stop with 2–3 reps left in the tank.':a.exp==='mid'?'Stop with 1–2 reps left in the tank.':null;
+  const days=names.map((nm,i)=>{
+    let slots=REC_DAY[nm].slice();const upDay=slots.filter(s=>REC_UP.has(s)).length>slots.length/2,full=nm.startsWith('Full');let k=n;
+    if(!full&&a.focus==='up')k+=upDay?1:-1;if(!full&&a.focus==='low')k+=upDay?-1:1;if(!full&&a.focus==='arms'&&upDay)k+=1;
+    if(a.focus&&a.focus!=='bal'){const want=s=>a.focus==='up'?REC_UP.has(s)&&!REC_ARMS.has(s):a.focus==='low'?!REC_UP.has(s)&&s!=='abs'&&s!=='calf':REC_ARMS.has(s);
+      const pref=slots.filter(want).slice(0,full?3:2);
+      if(a.focus==='arms'){const others=slots.filter(s=>!pref.includes(s));slots=others.slice(0,2).concat(pref,others.slice(2));}
+      else if(full)slots=pref.concat(slots.filter(s=>!pref.includes(s)));}
+    const K=Math.max(3,Math.min(9,k)),extra=full?['abs','calf','rear','lat','curl','tri','glute','lunge']:upDay?['lat','rear','curl','tri','abs']:['glute','lunge','legcurl','calf','abs'];
+    slots=slots.concat(extra.filter(x=>!slots.includes(x)));
+    const seen=new Set(),ex=[],base=nm2=>nm2.replace(/^(Banded|Dumbbell|Single-Leg|Single-Arm|Cable|Seated|Incline|Feet-Elevated|Wide|Neutral-Grip|Machine) /,'').replace(/ \(.*\)$/,'');
+    slots.forEach(s=>{if(ex.length>=K)return;const p=recPick(s,a,tags);if(!p||seen.has(p.name)||seen.has(base(p.name)))return;seen.add(p.name);seen.add(base(p.name));
+      const comp=REC_COMP.has(s)&&!/curl|extension|raise|fly/i.test(p.name),small=s==='abs'||s==='calf';
+      const r=p.bw?(comp?'8-20':'12-20'):comp?rp[0]:small?'10-15':rp[1];
+      const eff=rir||(comp?'Stop with 1–2 reps left in the tank.':'Stop with 0–1 reps left; the last set can go to failure.');
+      ex.push({name:p.name,sets:comp&&a.goal==='strength'?3:2,w:'',r,slot:s,comp,
+        note:(comp?'Warm up with 1–2 lighter sets. ':'')+eff+(p.bw?' Past the top of the range? Lower slowly over 3 seconds or add a pause.':'')});});
+    return {id:'d_'+Date.now().toString(36)+i+Math.random().toString(36).slice(2,5),name:nm,ex};});
+  // add sets where weekly volume is furthest below target, within each session's time budget
+  const tot=dd=>dd.ex.reduce((s,e)=>s+e.sets,0);
+  for(let it=0;it<400;it++){const v=recVol(days);let pick=null,gap=0;
+    REC_GROUPS.forEach(([g])=>{const t=foc.includes(g)?range[1]:range[0],have=v[g]||0;if(have>=t)return;const gp=(t-have)/t;if(gp<=gap)return;
+      let best=null;days.forEach(dd=>{if(tot(dd)>=budget)return;dd.ex.forEach(e=>{const m=musFor(e.name);if(m&&m.main.includes(g)&&e.sets<(e.comp?maxSets:Math.min(4,maxSets))&&(!best||e.sets<best.sets))best=e;});});
+      if(best){gap=gp;pick=best;}});
+    if(!pick)break;pick.sets++;}
+  // strength: the first big lift of each day gets an extra set
+  if(a.goal==='strength')days.forEach(dd=>{const e=dd.ex.find(x=>x.comp);if(e&&tot(dd)<budget+2)e.sets=Math.min(maxSets,e.sets+1);});
+  // over the time budget? trim small lifts first
+  days.forEach(dd=>{while(tot(dd)>budget&&dd.ex.length>3){const e=dd.ex.slice().reverse().find(x=>!x.comp&&x.sets>2)||dd.ex[dd.ex.length-1];if(e.sets>2)e.sets--;else dd.ex.splice(dd.ex.indexOf(e),1);}});
+  days.forEach(dd=>dd.ex.forEach(e=>{delete e.slot;delete e.comp;}));
+  const style=d===1?'One full-body day':d===2||(d===3&&(beg||old))?'Full body':d===3?'Push / Pull / Legs':d===4?'Upper / Lower':d===5?'Upper / Lower + Push / Pull / Legs':'Push / Pull / Legs, twice';
+  return {days,style,rest,range,vol:recVol(days),foc,budget,perSet};
+}
+const recBtn=()=>'<button class="btn ghost block rec-cta" data-act="rec-open"><span class="rec-spark" aria-hidden="true">✦</span> Recommend a split for me <span class="beta">Beta</span></button>';
+function recWhy(a,r){const d=+a.days,L=[];
+  L.push(d>=2?'<b>Each muscle about twice a week.</b> For the same total work, training a muscle twice a week grows it more than once (Schoenfeld 2016).'
+    :'<b>One full-body day.</b> One session a week still builds strength in newer lifters and keeps the muscle you have. A second day adds noticeably more (Schoenfeld 2016).');
+  L.push('<b>'+r.range[0]+'–'+r.range[1]+' hard sets per muscle each week.</b> More weekly sets build more muscle, and most people grow well between 10 and 20 (Schoenfeld 2017). Newer lifters grow on less, so you start lower and add over time.');
+  L.push(a.goal==='strength'?'<b>Heavy sets on the big lifts.</b> Heavier, lower-rep sets build the most strength, while lighter sets still grow muscle (Schoenfeld 2017).'
+    :'<b>Rep ranges that work.</b> Muscle grows across roughly 6–30 reps as long as sets end close to failure (Schoenfeld 2017), so big lifts stay heavier and small lifts go higher.');
+  L.push('<b>Effort matters most.</b> Each lift’s note says how many reps to leave in the tank. Sets that stop far from failure do little.');
+  L.push('<b>Rest '+fmtRest(r.rest)+' on big lifts.</b> Longer rest keeps your reps up on compound lifts and led to more growth than 1-minute rest (Schoenfeld 2016). Small lifts are fine with 60–90 s.');
+  L.push('<b>How to progress.</b> Stay at a weight until every set reaches the top of the rep range, then add the smallest jump. Lift Log’s targets already work this way.');
+  if(a.goal==='fat')L.push('<b>For fat loss.</b> Keep lifting with real effort so you hold your muscle. Eat 1.6–2.2 g of protein per kg of body weight a day (Morton 2018), add 150+ min of brisk cardio a week (WHO 2020), and keep a small calorie deficit.');
+  if(a.goal==='fit')L.push('<b>For health.</b> Add 150–300 min of moderate cardio a week alongside 2+ strength days (WHO 2020).');
+  if(a.goal==='muscle')L.push('<b>Feed the growth.</b> Around 1.6 g of protein per kg of body weight a day gets most of the benefit (Morton 2018).');
+  if(a.age&&a.age!=='u40')L.push('<b>Recovery built in.</b> Rest is a little longer and sets stop further from failure, which is easier on joints and still builds muscle.');
+  L.push('<b>Every 6–8 weeks</b>, take an easier week (about half the sets) if you feel run down.');
+  return '<details class="rec-why"><summary>Why this plan works</summary><ul>'+L.map(x=>'<li>'+x+'</li>').join('')+'</ul></details>';}
+function recSheet(){const steps=recSteps();
+  if(recStep<steps.length){const q=steps[recStep],sel=recA[q.k];
+    const on=v=>q.multi?(sel||[]).includes(v):sel===v;
+    sheet('<div class="rec-top"><span class="label">Question '+(recStep+1)+' of '+steps.length+'</span><div class="rec-prog"><i style="width:'+Math.round((recStep+1)/steps.length*100)+'%"></i></div></div>'+
+      '<h2>'+q.q+'</h2>'+(q.sub?'<p class="muted" style="margin:-6px 0 0;font-size:13px">'+q.sub+'</p>':'')+
+      '<div class="rec-opts'+(q.multi?' multi':'')+'">'+q.o.map(([v,l,sub])=>'<button class="rec-opt" data-act="'+(q.multi?'rec-tog':'rec-pick')+'" data-v="'+v+'" aria-pressed="'+on(v)+'"><b>'+l+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</button>').join('')+'</div>'+
+      '<div class="row"><button class="btn ghost grow" data-act="'+(recStep?'rec-back':'sheet-close-btn')+'">'+(recStep?'Back':'Cancel')+'</button>'+
+      (q.multi?'<button class="btn primary grow2" data-act="rec-next">'+((sel||[]).length?'Next':'None of these')+'</button>':'')+'</div>');return;}
+  const r=recBuild(recA),g={muscle:'build muscle',strength:'get stronger',fat:'lose fat',fit:'stay fit and healthy'}[recA.goal],dn=recA.days==='1'?'day':'days';
+  const SC=24,band='left:'+(r.range[0]/SC*100)+'%;width:'+((r.range[1]-r.range[0])/SC*100)+'%';
+  const vol='<div class="rec-vol"><div class="rec-vol-h"><span class="label">Weekly sets per muscle</span><span class="muted">Shaded: target '+r.range[0]+'–'+r.range[1]+'</span></div>'+
+    REC_GROUPS.map(([k,l])=>{const v=Math.round((r.vol[k]||0)*2)/2,ok=v>=r.range[0]*.9,f=r.foc.includes(k);
+      return '<div class="rec-vrow'+(f?' foc':'')+'"><span>'+l+(f?' ★':'')+'</span><i><em style="'+band+'"></em><s style="width:'+Math.min(100,v/SC*100)+'%;'+(ok?'':'opacity:.5')+'"></s></i><b class="num">'+v+'</b></div>';}).join('')+
+    (+recA.days<=2?'<p class="muted" style="margin:4px 0 0;font-size:12px">With '+recA.days+' '+dn+', some muscles sit below the target. It still works, and adding a day closes the gap.</p>':'')+'</div>';
+  const mins=dd=>Math.round(7+dd.ex.reduce((s,e)=>s+e.sets,0)*r.perSet);
+  sheet('<h2>Your recommended split</h2><p class="muted" style="margin:0;font-size:13.5px">'+r.style+', '+recA.days+' '+dn+' a week to '+g+'. Weights start empty: log each lift once and Lift Log suggests the next step from then on.</p>'+
+    recBody(r)+'<div class="rec-tags"><span>'+recA.days+' '+dn+'/week</span><span>'+r.style+'</span><span>Rest '+fmtRest(r.rest)+'</span></div>'+vol+
+    '<div class="rec-days">'+r.days.map(dd=>'<div class="rec-day"><div class="rec-day-h"><span class="label" style="color:var(--accent)">'+esc(dd.name)+'</span><span class="muted">'+dd.ex.reduce((s,e)=>s+e.sets,0)+' sets · ~'+mins(dd)+' min</span></div>'+dd.ex.map(e=>'<div class="rec-ex"><span>'+esc(e.name)+'</span><span class="num">'+e.sets+' × '+e.r+'</span></div>').join('')+'</div>').join('')+'</div>'+
+    recWhy(recA,r)+
+    (recA.limit&&recA.limit!=='none'?'<p class="muted" style="margin:0;font-size:12.5px">Lifts that load your '+{back:'lower back',knee:'knees',shoulder:'shoulders'}[recA.limit]+' the most were swapped. If something hurts, stop and check with a doctor or physio.</p>':'')+
+    '<p class="muted" style="margin:0;font-size:12.5px">Using it also sets your rest timer to '+fmtRest(r.rest)+'. Each lift has a short note on effort, and you can change anything later in Edit split.</p>'+
+    '<div class="row"><button class="btn ghost grow" data-act="rec-back">Back</button><button class="btn ghost grow" data-act="rec-use" data-v="add">Add as new days</button></div>'+
+    '<button class="btn primary block" data-act="rec-use" data-v="replace">Use this split</button>');
+  window.__rec=r;
+}
+// front/back body glowing by weekly sets, so people can see what the split trains
+function recBody(r){const max=Math.max(0,...Object.values(r.vol));if(!max)return '';
+  const top=REC_GROUPS.filter(([k])=>r.vol[k]).sort((x,y)=>r.vol[y[0]]-r.vol[x[0]]).slice(0,3).map(x=>x[1]).join(', ');
+  return '<div class="mus-card rec-body"><div class="mus-figs"><figure>'+bodySvg(FRONT,r.vol,max,1)+'<figcaption>Front</figcaption></figure><figure>'+bodySvg(BACK,r.vol,max,1)+'<figcaption>Back</figcaption></figure></div>'+
+    '<p class="muted mus-note">Muscles this split trains each week. Brighter means more sets. Most work: '+top+'.</p></div>';}
+function recApply(mode){const r=window.__rec;if(!r)return;const n=r.days.length,dn=n>1?' days':' day';
+  if(mode==='replace')S.split=r.days;else S.split=S.split.concat(r.days);
+  S.rest=r.rest;S.restSet=true;saveSettings();saveSplit();closeSheet();tab='edit';render();window.scrollTo(0,0);
+  toast(mode==='replace'?'Split ready: '+n+dn:n+dn+' added');}
+
 /* ---------- post-workout photo card ---------- */
 let card={wid:null,file:null,fmt:'post',url:null,blob:null};
 function durTxt(ms){const m=Math.max(1,Math.round(ms/60000)),h=Math.floor(m/60);return h?h+' h '+(m%60)+' min':m+' min';}
@@ -928,15 +1147,18 @@ const MUS={chest:'Chest',frontdelt:'Front delts',sidedelt:'Side delts',reardelt:
 // [pattern, main muscles, helper muscles]; first match wins
 const MUS_RULES=[
   [/pullover/i,['chest','lats'],['triceps']],
+  [/pike/i,['frontdelt','sidedelt'],['triceps']],
+  [/y.?raise/i,['reardelt','traps'],['upperback']],
   [/tricep|push ?down|skull|french press/i,['triceps'],[]],
   [/\bdips?\b|close.?grip bench/i,['triceps','chest'],['frontdelt']],
   [/leg ext/i,['quads'],[]],
   [/hamstring|leg curl|nordic/i,['hamstrings'],['calves']],
+  [/rear delt|reverse fly|face pull/i,['reardelt'],['upperback']],
   [/pec deck|fly|flye|crossover/i,['chest'],['frontdelt']],
-  [/chest|bench|push.?up/i,['chest'],['frontdelt','triceps']],
+  [/chest|bench|push.?up|incline.*press|dumbbell press|floor press/i,['chest'],['frontdelt','triceps']],
   [/lateral|side raise|upright row/i,['sidedelt'],['traps']],
   [/rear delt|reverse fly|face pull/i,['reardelt'],['upperback']],
-  [/shoulder press|overhead press|\bohp\b|military|arnold/i,['frontdelt','sidedelt'],['triceps']],
+  [/shoulder press|overhead press|\bohp\b|military|arnold|landmine/i,['frontdelt','sidedelt'],['triceps']],
   [/front raise/i,['frontdelt'],[]],
   [/shrug|kelso/i,['traps','upperback'],[]],
   [/hammer/i,['forearms','biceps'],[]],
@@ -948,7 +1170,7 @@ const MUS_RULES=[
   [/deadlift/i,['lowerback','glutes','hamstrings'],['traps','forearms']],
   [/back ext|hyperext/i,['lowerback'],['glutes']],
   [/adduct/i,['adductors'],[]],
-  [/hip thrust|glute|bridge|abduct|kickback/i,['glutes'],['hamstrings']],
+  [/hip thrust|glute|bridge|abduct|kickback|pull.?through/i,['glutes'],['hamstrings']],
   [/squat|leg press|lunge|step.?up|hack/i,['quads','glutes'],['adductors','hamstrings']],
   [/calf|calves/i,['calves'],[]],
   [/oblique|twist|woodchop|side bend/i,['obliques'],['abs']],
@@ -1112,6 +1334,12 @@ document.addEventListener('click',ev=>{
     case 'theme':themeSheet();break;
     case 'ph-open':photoSheet(v);break;
     case 'ph-none':card.file=null;card.mode=null;showCard();break;
+    case 'rec-open':recA={};recStep=0;recSheet();break;
+    case 'rec-pick':{const k=recSteps()[recStep].k;recA[k]=v;if(k==='gear'&&v!=='home')delete recA.kit;recStep++;recSheet();break;}
+    case 'rec-tog':{const k=recSteps()[recStep].k,l=recA[k]=recA[k]||[],i=l.indexOf(v);if(i<0)l.push(v);else l.splice(i,1);const ob=document.querySelector('.rec-opt[data-v="'+v+'"]');ob&&ob.setAttribute('aria-pressed',String(i<0));const nx=document.querySelector('[data-act="rec-next"]');if(nx)nx.textContent=l.length?'Next':'None of these';break;}
+    case 'rec-next':{const k=recSteps()[recStep].k;recA[k]=recA[k]||[];recStep++;recSheet();break;}
+    case 'rec-back':recStep=Math.max(0,recStep-1);recSheet();break;
+    case 'rec-use':if(v==='replace'&&daysList().some(d=>d.ex.some(e=>e.name.trim())))confirmSheet('Replace your split?','Your current days are swapped for the recommended ones. Past workouts stay in History.','Replace',()=>recApply('replace'));else recApply(v);break;
     case 'ph-mus':card.file=null;card.mode='mus';showCard();break;
     case 'ph-mustog':card.mode=card.mode==='mus'?null:'mus';showCard();break;
     case 'ph-fmt':card.fmt=v;showCard();break;
@@ -1239,7 +1467,7 @@ if('serviceWorker' in navigator){
     d.querySelector('button').onclick=()=>{try{saveLocal();}catch(e){}d.querySelector('button').textContent='Updating…';location.reload();};
     document.body.appendChild(d);};
   // compare this page's version with the newest one online; the banner stays until they match
-  const APPV='liftlog-v23';
+  const APPV='liftlog-v24';
   const verCheck=()=>{if(navigator.onLine===false||upShown)return;fetch('sw.js?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/liftlog-v[0-9]+/);if(m&&m[0]!==APPV)showUpdate();}).catch(()=>{});};
   navigator.serviceWorker.addEventListener('controllerchange',verCheck);
   window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>{
